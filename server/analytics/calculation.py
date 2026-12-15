@@ -8,15 +8,15 @@ from config import DATA_DIR
 
 
 def calculate_total_behavior(group):
-    total_eating = group['Eating Time (min)'].sum()
-    total_lying = group['Lying Time (min)'].sum()
-    total_standing = group['Standing Time (min)'].sum()
-    total_not_recognized = group.get('Not Recognized (min)', 0).sum()  # Handle Not Recognized time
+    total_eating = group["Eating Time (min)"].sum()
+    total_lying = group["Lying Time (min)"].sum()
+    total_standing = group["Standing Time (min)"].sum()
+    total_not_recognized = group.get("Not Recognized (min)", 0).sum()  # Handle Not Recognized time
     return {
-        'total_eating': total_eating,
-        'total_lying': total_lying,
-        'total_standing': total_standing,
-        'total_not_recognized': total_not_recognized
+        "total_eating": total_eating,
+        "total_lying": total_lying,
+        "total_standing": total_standing,
+        "total_not_recognized": total_not_recognized,
     }
 
 
@@ -30,7 +30,7 @@ def load_all_cow_data():
     # Loop through all files in the data directory
     for file_name in os.listdir(DATA_DIR):
         # Check if the file is a CSV file
-        if file_name.endswith('.csv'):
+        if file_name.endswith(".csv"):
             file_path = os.path.join(DATA_DIR, file_name)
             # Load the CSV file into a DataFrame and append it to the list
             df = pd.read_csv(file_path)
@@ -59,7 +59,7 @@ def get_cow_data_by_id(cow_id):
         return None
 
     # Filter the data based on cow_id
-    cow_data = all_data[all_data['Cow ID'] == cow_id]
+    cow_data = all_data[all_data["Cow ID"] == cow_id]
 
     # If no data is found for the given cow_id, return None
     if cow_data.empty:
@@ -77,7 +77,7 @@ def get_behavior_sums_by_day(cow_data):
     behavior_sums_by_day = {}
 
     # Group the cow data by 'Date'
-    grouped_by_date = cow_data.groupby('Date')
+    grouped_by_date = cow_data.groupby("Date")
 
     # Iterate through each group (i.e., each date) and calculate total behavior
     for date, group in grouped_by_date:
@@ -96,7 +96,7 @@ def convert_to_serializable(data):
     elif isinstance(data, pd.Series):
         return data.to_dict()
     elif isinstance(data, pd.DataFrame):
-        return data.to_dict(orient='records')
+        return data.to_dict(orient="records")
     elif isinstance(data, (pd.Timestamp, pd.Timedelta)):
         return str(data)
     elif isinstance(data, (pd.Int64Dtype, pd.Float64Dtype, pd.Int32Dtype, pd.Float32Dtype)):

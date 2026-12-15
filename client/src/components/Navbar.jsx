@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios'; // Import axios
-import { BarChartIcon, HelpCircleIcon } from "lucide-react";
+import { BarChartIcon, HelpCircleIcon } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import TrendControls from '../components/TrendControls';
 import { API_BASE_URL } from '../config';
 
 export default function Navbar({ trendType, setTrendType, date, setDate }) {
   const [data, setCowBehaviorData] = useState([]); // Store fetched data
-  const [loading, setLoading] = useState(false);   // Loading state
-  const [error, setError] = useState(null);        // Error state
-  const navigate = useNavigate(); 
+  const [loading, setLoading] = useState(false); // Loading state
+  const [error, setError] = useState(null); // Error state
+  const navigate = useNavigate();
 
   // Fetch cow behavior data when date changes
   useEffect(() => {
@@ -20,7 +20,7 @@ export default function Navbar({ trendType, setTrendType, date, setDate }) {
         const dateObject = new Date(date);
         const formattedDate = `${dateObject.getFullYear()}-${String(dateObject.getMonth() + 1).padStart(2, '0')}-${String(dateObject.getDate()).padStart(2, '0')}`;
 
-        const apiUrl = formattedDate 
+        const apiUrl = formattedDate
           ? `${API_BASE_URL}/get_cattle_behavior?date=${formattedDate}`
           : `${API_BASE_URL}/get_cattle_behavior`; // Endpoint for all data if no date
 
@@ -33,10 +33,10 @@ export default function Navbar({ trendType, setTrendType, date, setDate }) {
           // Map response data to align with the expected format
           const mappedData = response.data.map((item) => ({
             'Cow ID': item['Cow ID'],
-            'standing': item['Standing Time (min)'],
-            'eating': item['Eating Time (min)'],
-            'lying': item['Lying Time (min)'],
-            'notRecognized': item['Not Recognized Time (min)'],
+            standing: item['Standing Time (min)'],
+            eating: item['Eating Time (min)'],
+            lying: item['Lying Time (min)'],
+            notRecognized: item['Not Recognized Time (min)'],
           }));
           setCowBehaviorData(mappedData);
           setError(null);
@@ -56,15 +56,24 @@ export default function Navbar({ trendType, setTrendType, date, setDate }) {
         <div className="mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-around h-16">
             <div className="flex items-center">
-              <Link to="/" className="ml-1 text-3xl font-bold text-white ">CATTLE ANALYSIS DASHBOARD</Link>
+              <Link to="/" className="ml-1 text-3xl font-bold text-white ">
+                CATTLE ANALYSIS DASHBOARD
+              </Link>
             </div>
             <div className="flex items-center">
               {/* Trend controls for selecting trends and date */}
-              <TrendControls trendType={trendType} setTrendType={setTrendType} date={date} setDate={setDate} />
-              
+              <TrendControls
+                trendType={trendType}
+                setTrendType={setTrendType}
+                date={date}
+                setDate={setDate}
+              />
+
               {/* Button to navigate to cow details with all fetched data */}
-              <div 
-                onClick={() => navigate('/cow-details', { state: { title: 'ALL', cows: data, trendType, date } })}
+              <div
+                onClick={() =>
+                  navigate('/cow-details', { state: { title: 'ALL', cows: data, trendType, date } })
+                }
                 className="cursor-pointer text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium"
               >
                 <BarChartIcon className="h-5 w-5 inline-block mr-1 text-blue-400" />
@@ -72,12 +81,18 @@ export default function Navbar({ trendType, setTrendType, date, setDate }) {
               </div>
 
               {/* Other navigation links */}
-              <Link to="/upload" className="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+              <Link
+                to="/upload"
+                className="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium"
+              >
                 <BarChartIcon className="h-5 w-5 inline-block mr-1 text-blue-400" />
                 Upload
               </Link>
 
-              <Link to="/help" className="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium">
+              <Link
+                to="/help"
+                className="text-gray-300 hover:bg-gray-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium"
+              >
                 <HelpCircleIcon className="h-5 w-5 inline-block mr-1 text-red-400" />
                 Help
               </Link>

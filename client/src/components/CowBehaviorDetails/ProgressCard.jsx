@@ -1,5 +1,5 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const getProgressBarColor = (title) => {
   switch (title) {
@@ -39,7 +39,7 @@ const ProgressCard = ({ title, data, trendType, date, totalCows = 50 }) => {
         className="text-xl font-semibold mb-4 w-full text-center truncate"
         style={{
           whiteSpace: 'nowrap', // Ensures that the title doesn't wrap to a new line
-          overflow: 'hidden',   // Prevents overflow of the text outside the container
+          overflow: 'hidden', // Prevents overflow of the text outside the container
           textOverflow: 'ellipsis', // Displays "..." if the text is too long
         }}
       >

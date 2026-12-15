@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import Linecharts from '../components/Linecharts.jsx';
-import CalendarHeatmap from "../components/CalanderHeatmap";
-import Piechart from "../components/Piechart";
+import CalendarHeatmap from '../components/CalanderHeatmap';
+import Piechart from '../components/Piechart';
 import DiseaseBarChart from '../components/DiseaseBarChart.jsx';
 import CattleRadarChart from '../components/CattleRadarChart.jsx';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -16,8 +16,10 @@ const CowInfoPage1 = () => {
   const location = useLocation();
   const { period: initialPeriod, date: initialDate } = location.state || {};
 
-  const [selectedDate, setSelectedDate] = useState(initialDate ? new Date(initialDate) : new Date());
-  const [selectedPeriod, setSelectedPeriod] = useState(initialPeriod || "daily");
+  const [selectedDate, setSelectedDate] = useState(
+    initialDate ? new Date(initialDate) : new Date(),
+  );
+  const [selectedPeriod, setSelectedPeriod] = useState(initialPeriod || 'daily');
   const [data, setData] = useState(null);
   const [averageData, setAverageData] = useState(null);
   const [selectedDateDay, setSelectedDateDay] = useState(null);
@@ -36,13 +38,12 @@ const CowInfoPage1 = () => {
     setError(null);
 
     try {
-        const dateObject = new Date(selectedDate);
-        const formattedDate = `${dateObject.getFullYear()}-${String(dateObject.getMonth() + 1).padStart(2, '0')}-${String(dateObject.getDate()).padStart(2, '0')}`;
+      const dateObject = new Date(selectedDate);
+      const formattedDate = `${dateObject.getFullYear()}-${String(dateObject.getMonth() + 1).padStart(2, '0')}-${String(dateObject.getDate()).padStart(2, '0')}`;
 
-        // console.log(formattedDate);
-        
-      
-    //   const formattedDate = selectedDate.toISOString().split('T')[0];
+      // console.log(formattedDate);
+
+      //   const formattedDate = selectedDate.toISOString().split('T')[0];
       const response = await axios.get(`${API_BASE_URL}/cow/${cowId}`, {
         params: {
           date: formattedDate,
@@ -51,20 +52,21 @@ const CowInfoPage1 = () => {
       });
 
       const { daily, weeklyData, monthlyData, average_data, selected_day } = response.data;
-      const formattedData = (selectedPeriod === 'daily' ? daily : selectedPeriod === 'weekly' ? weeklyData : monthlyData)
-        .map(item => ({
-          name: item.name,
-          standing: item.standing,
-          eating: item.eating,
-          lyingDown: item.lyingDown,
-        }));
+      const formattedData = (
+        selectedPeriod === 'daily' ? daily : selectedPeriod === 'weekly' ? weeklyData : monthlyData
+      ).map((item) => ({
+        name: item.name,
+        standing: item.standing,
+        eating: item.eating,
+        lyingDown: item.lyingDown,
+      }));
 
       setData(formattedData);
       setAverageData(average_data);
       setSelectedDateDay(selected_day);
       setLoading((prevState) => ({ ...prevState, chart: false, pie: false, radar: false }));
     } catch (err) {
-      setError(err.message || "Error fetching data");
+      setError(err.message || 'Error fetching data');
       setLoading((prevState) => ({ ...prevState, chart: false, pie: false, radar: false }));
     }
   }, [selectedDate, selectedPeriod, cowId]);
@@ -72,9 +74,6 @@ const CowInfoPage1 = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
-
-
-
 
   if (error) {
     return <div>Error: {error}</div>;
@@ -114,7 +113,11 @@ const CowInfoPage1 = () => {
 
         {/* Feeding Frequency Chart */}
         <div className="col-span-4 w-full bg-gray-800 flex justify-center items-center mx-auto p-6 ">
-          <FeedingFrequencyChart cowId={cowId} date={selectedDate} selectedPeriod={selectedPeriod} />
+          <FeedingFrequencyChart
+            cowId={cowId}
+            date={selectedDate}
+            selectedPeriod={selectedPeriod}
+          />
         </div>
       </div>
     </div>

@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ResponsiveContainer } from 'recharts';
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Legend,
+  CartesianGrid,
+  ResponsiveContainer,
+} from 'recharts';
 import { helix } from 'ldrs';
 import { API_BASE_URL } from '../config';
 
@@ -20,7 +29,7 @@ const DiseaseBarChart = ({ cowId, date }) => {
       });
 
       const newData = response.data.monthly_conditions;
-      console.log("newData : ",newData);
+      console.log('newData : ', newData);
 
       // Check if the data exists and is an array
       if (!newData || Object.keys(newData).length === 0) {
@@ -48,10 +57,10 @@ const DiseaseBarChart = ({ cowId, date }) => {
   useEffect(() => {
     const dateObject = new Date(date);
     const formattedDate = `${dateObject.getFullYear()}-${String(dateObject.getMonth() + 1).padStart(2, '0')}`;
-    
+
     // const endDate = date.toISOString().slice(0, 7); // Use the date prop and format it to YYYY-MM
     const endDate = formattedDate; // Use the date prop and format it to YYYY-MM
-    
+
     fetchCowData(endDate); // Fetch data for the passed date and the last 12 months
   }, [cowId, date]);
 
@@ -79,7 +88,11 @@ const DiseaseBarChart = ({ cowId, date }) => {
         <BarChart data={monthlyConditions} margin={{ top: 20, right: 30, bottom: 5, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#444" />
           <XAxis dataKey="name" tick={{ fill: 'white' }} tickLine={{ stroke: '#444' }} />
-          <YAxis tick={{ fill: 'white' }} tickLine={{ stroke: '#444' }} axisLine={{ stroke: '#444' }} />
+          <YAxis
+            tick={{ fill: 'white' }}
+            tickLine={{ stroke: '#444' }}
+            axisLine={{ stroke: '#444' }}
+          />
           <Tooltip contentStyle={{ backgroundColor: '#333', color: 'white' }} />
           <Legend wrapperStyle={{ color: 'white' }} />
 
@@ -88,7 +101,12 @@ const DiseaseBarChart = ({ cowId, date }) => {
           <Bar dataKey="Anxiety" stackId="a" fill="#ADD8E6" name="Anxiety" />
           <Bar dataKey="Lameness" stackId="a" fill="#FFD700" name="Lameness" />
           <Bar dataKey="Postpartum Fatigue" stackId="a" fill="#98FB98" name="Postpartum Fatigue" />
-          <Bar dataKey="Weakness or Fatigue" stackId="a" fill="#FF6347" name="Weakness or Fatigue" />
+          <Bar
+            dataKey="Weakness or Fatigue"
+            stackId="a"
+            fill="#FF6347"
+            name="Weakness or Fatigue"
+          />
           <Bar dataKey="Heat Stress" stackId="a" fill="#00BFFF" name="Heat Stress" />
         </BarChart>
       </ResponsiveContainer>

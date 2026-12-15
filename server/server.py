@@ -40,86 +40,85 @@ CORS(app)
 cache_dir = tempfile.mkdtemp()
 
 # Shared state for the upload -> draw zone -> process video flow
-VIDEO_PATH = ''  # Path of the last uploaded video
+VIDEO_PATH = ""  # Path of the last uploaded video
 COORDINATES = {}  # Zone drawn by the user (four corners)
 RESULTS = {}  # Global dictionary to store video processing results
 processing_thread = None  # Thread variable to handle video processing
 stop_event = threading.Event()  # Event to signal when to stop the current thread frame
-csv_file_path = ''  # Global variable to store the current CSV file path
+csv_file_path = ""  # Global variable to store the current CSV file path
 CAMERA = config.CAMERA_FIELD
 
-    
-@app.route('/process', methods=['POST'])
+
+@app.route("/process", methods=["POST"])
 def process_file():
-    if 'file' not in request.files:
+    if "file" not in request.files:
         return jsonify({"error": "No file part"}), 400
-    file = request.files['file']
-    if file.filename == '':
+    file = request.files["file"]
+    if file.filename == "":
         return jsonify({"error": "No selected file"}), 400
-    
+
     if file:
         # Open the image file
         image = Image.open(file.stream)
-        
+
         # Resize the image to 640x640
         resized_image = image.resize((640, 640))
-        
+
         # Save the resized image to a temporary location
-        file_path = os.path.join(cache_dir, 'resized_' + file.filename)
+        file_path = os.path.join(cache_dir, "resized_" + file.filename)
         resized_image.save(file_path)
-        
+
         start_time = time.time()
         results, boxed_image_path = process_image(file_path, COORDINATES, cache_dir)
         end_time = time.time()
         processing_time = round(end_time - start_time)
-        
-        return jsonify({
-            "results": results,
-            "image_url": url_for('cached_image', filename=os.path.basename(boxed_image_path)),
-            "pie_chart_url": url_for('cached_image', filename='behavior_pie_chart.png'),
-            "bar_chart_url": url_for('cached_image', filename='behavior_bar_chart.png'),
-            "device": str(device),
-            "time": processing_time
-        })
-        
-@app.route('/cache/<filename>')
+
+        return jsonify(
+            {
+                "results": results,
+                "image_url": url_for("cached_image", filename=os.path.basename(boxed_image_path)),
+                "pie_chart_url": url_for("cached_image", filename="behavior_pie_chart.png"),
+                "bar_chart_url": url_for("cached_image", filename="behavior_bar_chart.png"),
+                "device": str(device),
+                "time": processing_time,
+            }
+        )
+
+
+@app.route("/cache/<filename>")
 def cached_image(filename):
     return send_from_directory(cache_dir, filename)
 
-@app.route('/get_csv_data', methods=['GET'])
+
+@app.route("/get_csv_data", methods=["GET"])
 def get_csv_data():
     csv_dir = config.FRAME_DB_DIR
     try:
-        csv_files = [f for f in os.listdir(csv_dir) if f.endswith('.csv')]
+        csv_files = [f for f in os.listdir(csv_dir) if f.endswith(".csv")]
         csv_files = sorted(csv_files, key=extract_date)
         print("CSV files:", csv_files)
-        
+
         if not csv_files:
             return jsonify({"error": "No valid CSV files found."}), 400
 
         data = pd.read_csv(os.path.join(csv_dir, csv_files[-1]))
         cattle_columns = data.columns.tolist()
-        
+
         print("Cattle columns:", cattle_columns)
-        return jsonify({
-            "cattle_columns": cattle_columns,
-            "data": data.to_dict()
-        })
+        return jsonify({"cattle_columns": cattle_columns, "data": data.to_dict()})
 
     except Exception as e:
         print(f"Error: {str(e)}")
         return jsonify({"error": "An error occurred while processing the CSV files."}), 500
 
 
-
-
-@app.route('/coordinates', methods=['POST'])
+@app.route("/coordinates", methods=["POST"])
 def handle_coordinates():
     """
     Handle coordinates data and start processing the video in a background thread.
     """
     global COORDINATES, VIDEO_PATH, processing_thread, stop_event, csv_file_path
-    
+
     data = request.json
     # Save the coordinates data to a global variable
     COORDINATES = data
@@ -140,9 +139,9 @@ def handle_coordinates():
     # Start the video processing in a background thread after coordinates are saved
     if VIDEO_PATH:
         # Generate a CSV file name based on the current date
-        current_date = datetime.now().strftime('%Y_%m_%d')
+        current_date = datetime.now().strftime("%Y_%m_%d")
         os.makedirs(config.OUTPUT_DIR, exist_ok=True)
-        csv_file_path = os.path.join(config.OUTPUT_DIR, f'{current_date}.csv')
+        csv_file_path = os.path.join(config.OUTPUT_DIR, f"{current_date}.csv")
         print("CSV file will be saved at:", csv_file_path)
 
         # Get the FPS of the video
@@ -151,11 +150,15 @@ def handle_coordinates():
         cap.release()
 
         # Start video processing in a new background thread
-        processing_thread = threading.Thread(target=process_video, args=(VIDEO_PATH, csv_file_path, fps, stop_event))
+        processing_thread = threading.Thread(
+            target=process_video, args=(VIDEO_PATH, csv_file_path, fps, stop_event)
+        )
         processing_thread.start()
-        return jsonify({'status': 'success', 'data': data, 'message': 'Video processing started.'}), 200
+        return jsonify(
+            {"status": "success", "data": data, "message": "Video processing started."}
+        ), 200
     else:
-        return jsonify({'status': 'error', 'message': 'No video uploaded yet.'}), 400
+        return jsonify({"status": "error", "message": "No video uploaded yet."}), 400
 
 
 def process_video(video_path, csv_file_path, fps, stop_event):
@@ -163,13 +166,13 @@ def process_video(video_path, csv_file_path, fps, stop_event):
     Function to process the video and progressively write results to a CSV file in the background.
     Terminates if stop_event is set.
     """
-    global RESULTS , CAMERA
+    global RESULTS, CAMERA
     RESULTS = {}  # Reset the RESULTS dictionary
     cap = cv2.VideoCapture(video_path)
 
     # Create the CSV file with headers based on class_map
-    with open(csv_file_path, mode='w', newline='') as csv_file:
-        fieldnames = ['frameNumber'] + list(class_map.values())
+    with open(csv_file_path, mode="w", newline="") as csv_file:
+        fieldnames = ["frameNumber"] + list(class_map.values())
         writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
         writer.writeheader()
 
@@ -196,9 +199,9 @@ def process_video(video_path, csv_file_path, fps, stop_event):
                 for class_name in class_map.values():
                     detected = next((result for result in results if class_name in result), None)
                     if detected:
-                        row[class_name] = (list(detected.values())[0] , CAMERA)
+                        row[class_name] = (list(detected.values())[0], CAMERA)
                     else:
-                        row[class_name] = ('nan',"Out of field")
+                        row[class_name] = ("nan", "Out of field")
 
                 # Write the row to the CSV file
                 writer.writerow(row)
@@ -207,13 +210,16 @@ def process_video(video_path, csv_file_path, fps, stop_event):
                 image_url = f"/cache/{os.path.basename(boxed_image_path)}"
 
                 # Add the frame number, results, and boxed image URL to the RESULTS dictionary
-                RESULTS[frame_number] = [row, {'frameNumber': frame_number, 'image_url': image_url , 'count': count}]
+                RESULTS[frame_number] = [
+                    row,
+                    {"frameNumber": frame_number, "image_url": image_url, "count": count},
+                ]
 
     cap.release()
     print(f"Stopped processing video at frame {frame_number}")
 
 
-@app.route('/zone_image', methods=['GET'])
+@app.route("/zone_image", methods=["GET"])
 def zone_image():
     """
     Return the 5th frame of the uploaded video or a static image if no video is provided,
@@ -221,99 +227,100 @@ def zone_image():
     """
     global VIDEO_PATH  # Declare VIDEO_PATH as global to access its updated value
     print("zone_image dir, video path", VIDEO_PATH)
-    
+
     video_path = VIDEO_PATH
     print("Video path:", video_path)
-    
+
     # Check if the video exists
-    if video_path == '' or not os.path.exists(video_path):
+    if video_path == "" or not os.path.exists(video_path):
         print("Error: No video found.")
-        image_path = url_for('static', filename='sampleImage.png')
+        image_path = url_for("static", filename="sampleImage.png")
         return jsonify({"image_url": image_path})
-    
+
     # Open the video
     cap = cv2.VideoCapture(video_path)
-    
+
     if not cap.isOpened():
         print("Error: Could not open the video.")
-        image_path = url_for('static', filename='sampleImage.png')
+        image_path = url_for("static", filename="sampleImage.png")
         return jsonify({"image_url": image_path})
-    
+
     # Skip frames to reach the 5th frame
     frame_number = 5
     for _ in range(frame_number - 1):
         ret = cap.grab()  # Skip frame
         if not ret:
             print("Error: Could not skip frames.")
-            image_path = url_for('static', filename='sampleImage.png')
+            image_path = url_for("static", filename="sampleImage.png")
             cap.release()
             return jsonify({"image_url": image_path})
-    
+
     # Read the 5th frame
     ret, frame = cap.read()
     if not ret:
         print("Error: Could not read the frame.")
-        image_path = url_for('static', filename='sampleImage.png')
+        image_path = url_for("static", filename="sampleImage.png")
         cap.release()
         return jsonify({"image_url": image_path})
-    
+
     # Resize the frame to 640x640
     resized_frame = cv2.resize(frame, (640, 640))
-    
+
     # Generate a random 4-digit number for the image filename
     random_number = random.randint(1000, 9999)
     image_filename = f"{random_number}.jpg"
     temp_image_path = os.path.join(cache_dir, image_filename)
-    
+
     # Save the resized 5th frame as an image
     cv2.imwrite(temp_image_path, resized_frame)
-    
+
     cap.release()
-    
+
     # Verify the file has been updated
     if os.path.exists(temp_image_path):
         print(f"Successfully saved the resized 5th frame as {image_filename}.")
     else:
         print("Error: Failed to save the resized 5th frame.")
-    
+
     for i in os.listdir(cache_dir):
         print(i)
     print("Image shape`:", resized_frame.shape)
-    
-    # Return the URL of the saved image
-    return jsonify({"image_url": url_for('cached_image', filename=image_filename)})
 
-@app.route('/zone_video', methods=['POST'])
+    # Return the URL of the saved image
+    return jsonify({"image_url": url_for("cached_image", filename=image_filename)})
+
+
+@app.route("/zone_video", methods=["POST"])
 def zone_video():
     """
     Handle the video upload, save it, and update the VIDEO_PATH.
     """
     global VIDEO_PATH
     print("Video upload request received")
-    
-    if 'video' not in request.files:
-        return {'error': "No video part in the request"}, 400
-    
-    video_file = request.files['video']
-    
-    if video_file.filename == '':
-        return {'error': "No selected file"}, 400
-    
+
+    if "video" not in request.files:
+        return {"error": "No video part in the request"}, 400
+
+    video_file = request.files["video"]
+
+    if video_file.filename == "":
+        return {"error": "No selected file"}, 400
+
     video_path = os.path.join(cache_dir, video_file.filename)
-    
+
     # Save the uploaded video
     video_file.save(video_path)
     print("Video saved successfully at:", video_path)
-    
+
     # Update the global VIDEO_PATH
     if os.path.exists(video_path):
         VIDEO_PATH = video_path
         print("Video path updated:", VIDEO_PATH)
-    
-    return {'message': "Video uploaded successfully. Waiting for coordinates."}, 200
+
+    return {"message": "Video uploaded successfully. Waiting for coordinates."}, 200
 
 
-@app.route('/video_results', methods=['GET'])
+@app.route("/video_results", methods=["GET"])
 def video_results():
     """
     Send the video processing results as JSON data.
@@ -325,17 +332,19 @@ def video_results():
         # Return the RESULTS as JSON data
         return jsonify(RESULTS)
     else:
-        return jsonify({'status': 'processing', 'message': 'Video processing is still ongoing, no results yet.'}), 200
+        return jsonify(
+            {
+                "status": "processing",
+                "message": "Video processing is still ongoing, no results yet.",
+            }
+        ), 200
 
 
-
-
-
-@app.route('/get_cattle_behavior', methods=['GET'])
+@app.route("/get_cattle_behavior", methods=["GET"])
 def get_cattle_behavior():
     # Get the date argument from the request
-    date = request.args.get('date', '2022-09-07')
-    
+    date = request.args.get("date", "2022-09-07")
+
     if not date:
         return jsonify({"error": "Date parameter is required"}), 400
 
@@ -351,61 +360,74 @@ def get_cattle_behavior():
     data = pd.read_csv(file_path)
 
     # Calculate the total time spent in each behavior for all cattle
-    total_behavior_time = data.groupby('Cow ID')[
-        ['Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)', 'Not Recognized (min)']
-    ].sum().reset_index()
+    total_behavior_time = (
+        data.groupby("Cow ID")[
+            ["Lying Time (min)", "Standing Time (min)", "Eating Time (min)", "Not Recognized (min)"]
+        ]
+        .sum()
+        .reset_index()
+    )
 
     # Find the most frequent Camera Field for each cow
-    camera_field = data.groupby('Cow ID')['Camera Field'].agg(lambda x: x.mode()[0]).reset_index()
+    camera_field = data.groupby("Cow ID")["Camera Field"].agg(lambda x: x.mode()[0]).reset_index()
 
     # Merge the total behavior time and camera field data
-    total_behavior_time = total_behavior_time.merge(camera_field, on='Cow ID')
+    total_behavior_time = total_behavior_time.merge(camera_field, on="Cow ID")
 
     # Rename columns for better readability
-    total_behavior_time.columns = ['Cow ID', 'Lying Time (min)', 'Standing Time (min)', 
-                                   'Eating Time (min)', 'Not Recognized Time (min)', 'Camera Field']
+    total_behavior_time.columns = [
+        "Cow ID",
+        "Lying Time (min)",
+        "Standing Time (min)",
+        "Eating Time (min)",
+        "Not Recognized Time (min)",
+        "Camera Field",
+    ]
 
     # Convert the result to a dictionary for JSON response
-    result = total_behavior_time.to_dict(orient='records')
+    result = total_behavior_time.to_dict(orient="records")
 
     return jsonify(result), 200
 
 
-
-@app.route('/feedingFrequency', methods=['GET', 'POST'])
+@app.route("/feedingFrequency", methods=["GET", "POST"])
 def get_feeding_frequency():
     # Extract date, period, and cow ID from request
-    date_str = request.args.get('date', '2022-09-07')  # Default to '2022-09-07'
-    period = request.args.get('period', 'weekly')  # Default to 'daily' if not provided
-    cow_id = request.args.get('cow_id','Cow_5')  # Get the specific cow ID (optional)
+    date_str = request.args.get("date", "2022-09-07")  # Default to '2022-09-07'
+    period = request.args.get("period", "weekly")  # Default to 'daily' if not provided
+    cow_id = request.args.get("cow_id", "Cow_5")  # Get the specific cow ID (optional)
 
     start_date_list = []
     other_dates_list = []
     if not date_str:
-        return jsonify({'error': 'Please provide a valid date'}), 400
+        return jsonify({"error": "Please provide a valid date"}), 400
 
     try:
-        start_date = datetime.strptime(date_str, '%Y-%m-%d')
+        start_date = datetime.strptime(date_str, "%Y-%m-%d")
     except ValueError:
-        return jsonify({'error': 'Invalid date format. Use YYYY-MM-DD'}), 400
+        return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
 
     # Determine the end date based on the specified period
-    if period == 'daily':
-        end_date = start_date - timedelta(days=6)  # Return data for 7 days, including the start date
-    elif period == 'weekly':
+    if period == "daily":
+        end_date = start_date - timedelta(
+            days=6
+        )  # Return data for 7 days, including the start date
+    elif period == "weekly":
         end_date = start_date - timedelta(weeks=4)  # Return data for 4 weeks
-    elif period == 'monthly':
+    elif period == "monthly":
         end_date = start_date - pd.DateOffset(months=12)  # Return data for 12 months
     else:
-        return jsonify({'error': 'Invalid period. Choose from "daily", "weekly", or "monthly".'}), 400
-    
+        return jsonify(
+            {"error": 'Invalid period. Choose from "daily", "weekly", or "monthly".'}
+        ), 400
+
     # Store the start date in its own list
-    start_date_list.append(start_date.strftime('%Y-%m-%d'))
-    
+    start_date_list.append(start_date.strftime("%Y-%m-%d"))
+
     # Generate other dates by iterating from end_date to the day before start_date
     current_date = end_date
     while current_date < start_date:
-        other_dates_list.append(current_date.strftime('%Y-%m-%d'))
+        other_dates_list.append(current_date.strftime("%Y-%m-%d"))
         current_date += timedelta(days=1)
 
     # Generate the date range and load the data
@@ -414,105 +436,112 @@ def get_feeding_frequency():
     data = load_data_and_calculate_feeding_frequency(date_range)
 
     if data is None or data.empty:
-        return jsonify({'error': 'No data available for the given date range'}), 404
+        return jsonify({"error": "No data available for the given date range"}), 404
 
     # Filter the data by cow ID if provided
     if cow_id:
-        data = data[data['Cow ID'] == cow_id]
+        data = data[data["Cow ID"] == cow_id]
 
     # Convert the Period column to a string so it's JSON-serializable
-    data['Period'] = data['Period'].astype(str)
+    data["Period"] = data["Period"].astype(str)
 
     # Convert the DataFrame to a JSON-compatible format (list of dictionaries)
-    data_dict = data.to_dict(orient='records')
+    data_dict = data.to_dict(orient="records")
 
     # Return the JSON response
     return jsonify(data_dict)
 
 
-
-
 # Flask route for cow behavior analysis
-@app.route('/cow_behavior', methods=['GET'])
+@app.route("/cow_behavior", methods=["GET"])
 def get_cow_behavior():
-    date_str = request.args.get('date')
-    period = request.args.get('period', 'daily')  # Default to 'daily' if not provided
-    
+    date_str = request.args.get("date")
+    period = request.args.get("period", "daily")  # Default to 'daily' if not provided
+
     if not date_str:
-        return jsonify({'error': 'Please provide a valid date'}), 400
+        return jsonify({"error": "Please provide a valid date"}), 400
 
     try:
-        start_date = datetime.strptime(date_str, '%Y-%m-%d')
+        start_date = datetime.strptime(date_str, "%Y-%m-%d")
     except ValueError:
-        return jsonify({'error': 'Invalid date format. Use YYYY-MM-DD'}), 400
+        return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
 
-    if period == 'daily':
+    if period == "daily":
         end_date = start_date
-    elif period == 'weekly':
+    elif period == "weekly":
         end_date = start_date + timedelta(days=6)
-    elif period == 'monthly':
+    elif period == "monthly":
         end_date = (start_date + pd.DateOffset(months=1)) - timedelta(days=1)
-    elif period == 'one':
+    elif period == "one":
         # For 'one', load data only for the specified date
         end_date = start_date
         date_range = generate_date_range(start_date, end_date)
 
         # Load behavior data for the specific date
         data = load_behavior_data(date_range)
-        
+
         if data is not None and not data.empty:
             # Group by 'Cow ID' and sum 'Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)'
-            total_behavior = data.groupby('Cow ID').agg({
-                'Lying Time (min)': 'sum',
-                'Standing Time (min)': 'sum',
-                'Eating Time (min)': 'sum'
-            }).reset_index()
+            total_behavior = (
+                data.groupby("Cow ID")
+                .agg(
+                    {
+                        "Lying Time (min)": "sum",
+                        "Standing Time (min)": "sum",
+                        "Eating Time (min)": "sum",
+                    }
+                )
+                .reset_index()
+            )
 
             # Convert the result to a dictionary and return as JSON
-            return jsonify(total_behavior.to_dict(orient='records'))
+            return jsonify(total_behavior.to_dict(orient="records"))
         else:
-            return jsonify({'error': 'Data not found for the given date'}), 404
-    
+            return jsonify({"error": "Data not found for the given date"}), 404
+
     else:
-        return jsonify({'error': 'Invalid period. Choose from "daily", "weekly", or "monthly".'}), 400
+        return jsonify(
+            {"error": 'Invalid period. Choose from "daily", "weekly", or "monthly".'}
+        ), 400
 
     date_range = generate_date_range(start_date, end_date)
 
     data = load_behavior_data(date_range)
-    
+
     if data is not None:
         filtered_data = filter_cows(data, period)
-        
+
         result = {}
         for key, df in filtered_data.items():
-            result[key] = df.to_dict(orient='records')
-        
+            result[key] = df.to_dict(orient="records")
+
         return jsonify(result)
     else:
-        return jsonify({'error': 'Data not found for the given date range'}), 404
+        return jsonify({"error": "Data not found for the given date range"}), 404
 
 
-
-@app.route('/cow_all_data/<cow_id>', methods=['GET'])
+@app.route("/cow_all_data/<cow_id>", methods=["GET"])
 def get_all_day_cow_details(cow_id):
     # Get the end-date argument in the format YYYY-MM
-    end_date_param = request.args.get('end_date', None)
-    
+    end_date_param = request.args.get("end_date", None)
+
     # If the end date is provided in the YYYY-MM format, parse it accordingly
     if end_date_param:
         try:
-            end_date = pd.to_datetime(end_date_param, format='%Y-%m')  # Parse YYYY-MM
+            end_date = pd.to_datetime(end_date_param, format="%Y-%m")  # Parse YYYY-MM
         except ValueError:
             return jsonify({"error": "Invalid date format, expected YYYY-MM"}), 400
     else:
-        end_date = pd.to_datetime(datetime.now().strftime('%Y-%m'))  # Default to current month if not provided
+        end_date = pd.to_datetime(
+            datetime.now().strftime("%Y-%m")
+        )  # Default to current month if not provided
 
     # Calculate the start date by subtracting 365 days from the end date
     start_date = end_date - pd.DateOffset(days=365)
 
     # Fetch the cow data by cow_id
     all_data_cow = get_cow_data_by_id(cow_id)
-    
+
     if all_data_cow is not None:
         behavior_sums = get_behavior_sums_by_day(all_data_cow)
 
@@ -522,15 +551,15 @@ def get_all_day_cow_details(cow_id):
         # Populate cow_behavior_dict with behavior sums within the 365 days range
         for date, totals in behavior_sums.items():
             date_obj = pd.to_datetime(date)
-            
+
             # Only include data within the 365 days range
             if start_date <= date_obj <= end_date:
-                eating_time = totals['total_eating'] / 60
-                lying_time = totals['total_lying'] / 60
-                standing_time = totals['total_standing'] / 60
+                eating_time = totals["total_eating"] / 60
+                lying_time = totals["total_lying"] / 60
+                standing_time = totals["total_standing"] / 60
 
                 # Convert the date to a month format for monthly aggregation
-                month = date_obj.strftime('%Y-%m')
+                month = date_obj.strftime("%Y-%m")
 
                 # If the month is not already in the dictionary, initialize it
                 if month not in monthly_conditions:
@@ -540,71 +569,69 @@ def get_all_day_cow_details(cow_id):
                         "Lameness": 0,
                         "Postpartum Fatigue": 0,
                         "Weakness or Fatigue": 0,
-                        "Heat Stress": 0
+                        "Heat Stress": 0,
                     }
 
                 # Check the conditions and count the days for each condition
-                monthly_conditions[month]['Anorexia'] = 1 if eating_time < 4 else 0
-                monthly_conditions[month]['Anxiety'] = 1 if eating_time > 6 else 0
-                monthly_conditions[month]['Lameness'] = 1 if lying_time < 8 else 0
-                monthly_conditions[month]['Postpartum Fatigue'] = 1 if lying_time > 12 else 0
-                monthly_conditions[month]['Weakness or Fatigue'] = 1 if standing_time < 4 else 0
-                monthly_conditions[month]['Heat Stress'] = 1 if standing_time > 8 else 0
+                monthly_conditions[month]["Anorexia"] = 1 if eating_time < 4 else 0
+                monthly_conditions[month]["Anxiety"] = 1 if eating_time > 6 else 0
+                monthly_conditions[month]["Lameness"] = 1 if lying_time < 8 else 0
+                monthly_conditions[month]["Postpartum Fatigue"] = 1 if lying_time > 12 else 0
+                monthly_conditions[month]["Weakness or Fatigue"] = 1 if standing_time < 4 else 0
+                monthly_conditions[month]["Heat Stress"] = 1 if standing_time > 8 else 0
         print(monthly_conditions)
         # Return only the monthly conditions as JSON for the past 12 months (365 days)
-        return jsonify({
-            "monthly_conditions": monthly_conditions  # Aggregated counts per month within the last 12 months
-        })
+        return jsonify(
+            {
+                "monthly_conditions": monthly_conditions  # Aggregated counts per month within the last 12 months
+            }
+        )
 
     return jsonify({"error": "No data found for cow ID"}), 404
 
 
-
-
-
-
-@app.route('/cow/<cow_id>', methods=['GET'])
+@app.route("/cow/<cow_id>", methods=["GET"])
 def get_cow_details(cow_id):
     # Get 'date' and 'period' from the query parameters
-    date_str = request.args.get('date')
-    period = request.args.get('period','daily')  # Default to 'daily' if not provided
+    date_str = request.args.get("date")
+    period = request.args.get("period", "daily")  # Default to 'daily' if not provided
     # date_str='2023-09-21'
     # period='weekly'
 
-
-
     if not date_str:
-        return jsonify({'error': 'Please provide a valid date'}), 400
+        return jsonify({"error": "Please provide a valid date"}), 400
 
     try:
-        start_date = datetime.strptime(date_str, '%Y-%m-%d')
+        start_date = datetime.strptime(date_str, "%Y-%m-%d")
 
-        
     except ValueError:
-        return jsonify({'error': 'Invalid date format. Use YYYY-MM-DD'}), 400
+        return jsonify({"error": "Invalid date format. Use YYYY-MM-DD"}), 400
 
     # Initialize lists for storing the start date and other dates
     start_date_list = []
     other_dates_list = []
 
-
     # Determine the end date based on the specified period
-    if period == 'daily':
-        end_date = start_date - timedelta(days=6)  # Return data for 7 days, including the start date
-    elif period == 'weekly':
+    if period == "daily":
+        end_date = start_date - timedelta(
+            days=6
+        )  # Return data for 7 days, including the start date
+    elif period == "weekly":
         end_date = start_date - timedelta(weeks=4)  # Return data for 4 weeks
-    elif period == 'monthly':
+    elif period == "monthly":
         end_date = start_date - pd.DateOffset(months=12)  # Return data for 12 months
     else:
-        return jsonify({'error': 'Invalid period. Choose from "daily", "weekly", or "monthly".'}), 400
-    
+        return jsonify(
+            {"error": 'Invalid period. Choose from "daily", "weekly", or "monthly".'}
+        ), 400
+
     # Store the start date in its own list
-    start_date_list.append(start_date.strftime('%Y-%m-%d'))
-    
+    start_date_list.append(start_date.strftime("%Y-%m-%d"))
+
     # Generate other dates by iterating from end_date to the day before start_date
     current_date = end_date
     while current_date < start_date:
-        other_dates_list.append(current_date.strftime('%Y-%m-%d'))
+        other_dates_list.append(current_date.strftime("%Y-%m-%d"))
         current_date += timedelta(days=1)
 
     # Generate the date range and load the data
@@ -618,53 +645,59 @@ def get_cow_details(cow_id):
 
     if data is not None:
         # Filter the data by both the Cow ID and the Date
-        cow_data = data[data['Cow ID'] == cow_id]
-        cow_data_1 = data[(data['Cow ID'] == cow_id) & (data['Date'] == start_date.strftime('%Y-%m-%d'))]
-        cow_data_1=convert_to_serializable(cow_data_1)
+        cow_data = data[data["Cow ID"] == cow_id]
+        cow_data_1 = data[
+            (data["Cow ID"] == cow_id) & (data["Date"] == start_date.strftime("%Y-%m-%d"))
+        ]
+        cow_data_1 = convert_to_serializable(cow_data_1)
         total_eating = 0
         total_lying = 0
         total_standing = 0
-        total_NotRecognized=0
-
+        total_NotRecognized = 0
 
         # print("selected_date")
         # print(cow_data_1)
         for entry in cow_data_1:
-            total_eating += entry.get('Eating Time (min)', 0)
-            total_lying += entry.get('Lying Time (min)', 0)
-            total_standing += entry.get('Standing Time (min)', 0)
-            total_NotRecognized  += entry.get('Not Recognized (min)', 0)
+            total_eating += entry.get("Eating Time (min)", 0)
+            total_lying += entry.get("Lying Time (min)", 0)
+            total_standing += entry.get("Standing Time (min)", 0)
+            total_NotRecognized += entry.get("Not Recognized (min)", 0)
 
         # Output the totals
-        total_eating_hours = int(round(float(total_eating) / 60)) 
+        total_eating_hours = int(round(float(total_eating) / 60))
         total_lying_hours = int(round(float(total_lying) / 60))
         total_standing_hours = int(round(float(total_standing) / 60))
-        total_NotRecognized = int(round(float(total_NotRecognized) / 60)) # int(round(float(total_NotRecognized) / 60
+        total_NotRecognized = int(
+            round(float(total_NotRecognized) / 60)
+        )  # int(round(float(total_NotRecognized) / 60
 
         # Output the totals in hours
         totals = {
             "eating": total_eating_hours,
             "standing": total_lying_hours,
             "lyingdown": total_standing_hours,
-            "not_reconized":total_NotRecognized
+            "not_reconized": total_NotRecognized,
         }
 
         if not cow_data.empty:
-
-
-            if period == 'daily':
+            if period == "daily":
                 # Initialize a list to store daily behavior data in the required format
                 weekly_data = []
 
                 # Group the data by each date
-                grouped_by_date = cow_data.groupby('Date')
+                grouped_by_date = cow_data.groupby("Date")
                 # print("grouped_by_date")
                 # print(grouped_by_date)
                 # print(grouped_by_date)
 
                 # Variables to store cumulative totals for calculating the 7-day average
-                cumulative_totals = {"total_eating": 0, "total_lying": 0, "total_standing": 0,"total_not_recognized":0}
-                
+                cumulative_totals = {
+                    "total_eating": 0,
+                    "total_lying": 0,
+                    "total_standing": 0,
+                    "total_not_recognized": 0,
+                }
+
                 # Count the number of days for which data is available
                 total_days = len(grouped_by_date)  # Total number of unique days with data
 
@@ -675,48 +708,55 @@ def get_cow_details(cow_id):
                     # print(group)
                     # print(group)
                     total_behavior = calculate_total_behavior(group)
-                    
+
                     # Convert the daily totals from minutes to hours and round to the nearest integer
                     daily_totals = {k: int(round(float(v) / 60)) for k, v in total_behavior.items()}
-                    
+
                     # Add the daily totals to the cumulative totals
-                    cumulative_totals = {k: cumulative_totals[k] + daily_totals[k] for k in cumulative_totals.keys()}
+                    cumulative_totals = {
+                        k: cumulative_totals[k] + daily_totals[k] for k in cumulative_totals.keys()
+                    }
 
                     # Add the daily behavior data to the weekly_data list in the desired format
-                    weekly_data.append({
-                        "name": f"Day {day_counter}",
-                        "standing": daily_totals["total_standing"],
-                        "eating": daily_totals["total_eating"],
-                        "lyingDown": daily_totals["total_lying"],
-                        "notRecognized": daily_totals["total_not_recognized"]
-                    })
+                    weekly_data.append(
+                        {
+                            "name": f"Day {day_counter}",
+                            "standing": daily_totals["total_standing"],
+                            "eating": daily_totals["total_eating"],
+                            "lyingDown": daily_totals["total_lying"],
+                            "notRecognized": daily_totals["total_not_recognized"],
+                        }
+                    )
                     # print("week_data")
                     # print(weekly_data)
                     # print(weekly_data)
                     # print(weekly_data)
-                    
+
                     day_counter += 1
 
                 # Calculate the average behavior for the available days (not necessarily 7) and round to the nearest integer
-                average_behavior = {k: int(round(cumulative_totals[k] / total_days)) for k in cumulative_totals.keys()}
+                average_behavior = {
+                    k: int(round(cumulative_totals[k] / total_days))
+                    for k in cumulative_totals.keys()
+                }
 
                 # Return the cow data and the daily behavior data
-                return jsonify({
-                    "daily": weekly_data, 
-                    "average_data": {
-                        "standing": average_behavior["total_standing"],
-                        "eating": average_behavior["total_eating"],
-                        "lyingDown": average_behavior["total_lying"],
-                        "not_reconized": average_behavior["total_not_recognized"]
-                    },  
-                    "selected_day":totals
-                })
+                return jsonify(
+                    {
+                        "daily": weekly_data,
+                        "average_data": {
+                            "standing": average_behavior["total_standing"],
+                            "eating": average_behavior["total_eating"],
+                            "lyingDown": average_behavior["total_lying"],
+                            "not_reconized": average_behavior["total_not_recognized"],
+                        },
+                        "selected_day": totals,
+                    }
+                )
 
-            elif period == 'weekly':
+            elif period == "weekly":
                 # Initialize a list to store weekly data in the required format
                 weekly_data = []
-
-                total_weeks = 4  # Limit to 4 weeks
 
                 # Initialize totals for calculating the 28-day average
                 total_standing_sum = 0
@@ -725,50 +765,55 @@ def get_cow_details(cow_id):
                 total_not_recognized_sum = 0
 
                 # Split `other_dates_list` into 4 weeks, each containing 7 days
-                weeks = [other_dates_list[i:i + 7] for i in range(0, min(len(other_dates_list), 28), 7)]
+                weeks = [
+                    other_dates_list[i : i + 7] for i in range(0, min(len(other_dates_list), 28), 7)
+                ]
 
                 for week_num, week_dates in enumerate(weeks, start=1):
-                    week_data = cow_data[cow_data['Date'].isin(week_dates)]
+                    week_data = cow_data[cow_data["Date"].isin(week_dates)]
 
                     if not week_data.empty:
                         # Calculate the total and average behavior for this week
                         total_behavior_week = calculate_total_behavior(week_data)
 
                         # Convert behavior values from minutes to hours and round them to integers (average per day in a week)
-                        avg_behavior_week = {k: int(round(float(v) / 60 / 7)) for k, v in total_behavior_week.items()}
+                        avg_behavior_week = {
+                            k: int(round(float(v) / 60 / 7)) for k, v in total_behavior_week.items()
+                        }
 
                         # Append the weekly behavior data to the list in the required format
-                        weekly_data.append({
-                            "name": str(week_num),  # Week number as the name
-                            "standing": avg_behavior_week.get("total_standing", 0),
-                            "eating": avg_behavior_week.get("total_eating", 0),
-                            "lyingDown": avg_behavior_week.get("total_lying", 0),
-                            "notRecognized": avg_behavior_week.get("total_not_recognized", 0),
-
-                        })
+                        weekly_data.append(
+                            {
+                                "name": str(week_num),  # Week number as the name
+                                "standing": avg_behavior_week.get("total_standing", 0),
+                                "eating": avg_behavior_week.get("total_eating", 0),
+                                "lyingDown": avg_behavior_week.get("total_lying", 0),
+                                "notRecognized": avg_behavior_week.get("total_not_recognized", 0),
+                            }
+                        )
 
                         # Add weekly total behavior to the overall 28-day sum
                         total_standing_sum += total_behavior_week.get("total_standing", 0)
                         total_eating_sum += total_behavior_week.get("total_eating", 0)
                         total_lying_sum += total_behavior_week.get("total_lying", 0)
-                        total_not_recognized_sum += total_behavior_week.get("total_not_recognized", 0)
+                        total_not_recognized_sum += total_behavior_week.get(
+                            "total_not_recognized", 0
+                        )
 
                 # Calculate the 28-day average (convert from minutes to hours and divide by 28 days)
                 avg_28_days = {
                     "standing": int(round(float(total_standing_sum) / 60 / 28)),
                     "eating": int(round(float(total_eating_sum) / 60 / 28)),
                     "lyingDown": int(round(float(total_lying_sum) / 60 / 28)),
-                    "not_reconized": int(round(float(total_not_recognized_sum) / 60 / 28))
+                    "not_reconized": int(round(float(total_not_recognized_sum) / 60 / 28)),
                 }
 
                 # Return the weekly data and the 28-day average data in the requested format
-                return jsonify({
-                    "weeklyData": weekly_data,
-                    "average_data": avg_28_days,  
-                    "selected_day":totals
-                })
-            
-            elif period == 'monthly':  
+                return jsonify(
+                    {"weeklyData": weekly_data, "average_data": avg_28_days, "selected_day": totals}
+                )
+
+            elif period == "monthly":
                 # Initialize a list to store monthly data in the required format
                 monthly_data = []
 
@@ -785,39 +830,52 @@ def get_cow_details(cow_id):
                     month_start = current_date.replace(day=1)
                     next_month_start = (month_start + pd.DateOffset(months=1)).replace(day=1)
                     month_end = next_month_start - timedelta(days=1)
-                    
+
                     # Filter cow data for the current month
-                    month_data = cow_data[(cow_data['Date'] >= month_start.strftime('%Y-%m-%d')) & 
-                                        (cow_data['Date'] <= month_end.strftime('%Y-%m-%d'))]
-                    
+                    month_data = cow_data[
+                        (cow_data["Date"] >= month_start.strftime("%Y-%m-%d"))
+                        & (cow_data["Date"] <= month_end.strftime("%Y-%m-%d"))
+                    ]
+
                     # Calculate total behavior times for the month
                     total_behavior_month = calculate_total_behavior(month_data)
-                    
+
                     # Convert the totals to hours (currently in minutes) and round to integers
-                    total_behavior_month = {k: int(round(float(v) / 60)) for k, v in total_behavior_month.items()}
-                    
+                    total_behavior_month = {
+                        k: int(round(float(v) / 60)) for k, v in total_behavior_month.items()
+                    }
+
                     # Calculate average behavior times for the month (if there are enough days of data)
-                    num_days_in_month = month_data['Date'].nunique()  # Number of unique days in the month
+                    num_days_in_month = month_data[
+                        "Date"
+                    ].nunique()  # Number of unique days in the month
                     if num_days_in_month > 0:
-                        avg_behavior_month = {k: int(round(float(v) / num_days_in_month)) for k, v in total_behavior_month.items()}
+                        avg_behavior_month = {
+                            k: int(round(float(v) / num_days_in_month))
+                            for k, v in total_behavior_month.items()
+                        }
                     else:
-                        avg_behavior_month = {k: 0 for k in total_behavior_month.keys()}  # Handle empty months
-                    
+                        avg_behavior_month = {
+                            k: 0 for k in total_behavior_month.keys()
+                        }  # Handle empty months
+
                     # Add the monthly behavior data to the list in the desired format
-                    monthly_data.append({
-                        "name": f"{i+1}",  # Month number as the name
-                        "standing": avg_behavior_month["total_standing"],
-                        "eating": avg_behavior_month["total_eating"],
-                        "lyingDown": avg_behavior_month["total_lying"],
-                        "notRecognized": avg_behavior_month["total_not_recognized"]
-                    })
-                    
+                    monthly_data.append(
+                        {
+                            "name": f"{i + 1}",  # Month number as the name
+                            "standing": avg_behavior_month["total_standing"],
+                            "eating": avg_behavior_month["total_eating"],
+                            "lyingDown": avg_behavior_month["total_lying"],
+                            "notRecognized": avg_behavior_month["total_not_recognized"],
+                        }
+                    )
+
                     # Add the monthly averages to the total sums
                     total_standing_sum += avg_behavior_month["total_standing"]
                     total_eating_sum += avg_behavior_month["total_eating"]
                     total_lying_sum += avg_behavior_month["total_lying"]
                     total_not_recognized_sum += avg_behavior_month["total_not_recognized"]
-                    
+
                     # Move to the previous month
                     current_date = month_start - pd.DateOffset(months=1)
 
@@ -826,30 +884,25 @@ def get_cow_details(cow_id):
                     "standing": total_standing_sum // 12,
                     "eating": total_eating_sum // 12,
                     "lyingDown": total_lying_sum // 12,
-                    "not_reconized": total_not_recognized_sum // 12
-
+                    "not_reconized": total_not_recognized_sum // 12,
                 }
 
                 # Return the monthly data and the average data
-                return jsonify({
-                    "monthlyData": monthly_data,
-                    "average_data": avg_data,  
-                    "selected_day":totals
-                })
+                return jsonify(
+                    {"monthlyData": monthly_data, "average_data": avg_data, "selected_day": totals}
+                )
 
- 
             else:
-
                 return jsonify({"error": f"Cow ID '{cow_id}' not found"}), 404
 
         else:
             return jsonify({"error": f"Cow ID '{cow_id}' not found"}), 404
     else:
-        return jsonify({'error': 'No data found for the given date range'}), 404
+        return jsonify({"error": "No data found for the given date range"}), 404
 
 
 # Route for streaming numbers
-@app.route('/stream')
+@app.route("/stream")
 def stream():
     def generate():
         total = random.randint(42, 50)  # Start with a random value between 42 and 50
@@ -860,14 +913,14 @@ def stream():
             # Every 15 seconds, either add or subtract a random value (1-5)
             if current_time - last_update_time >= 15:
                 # Randomly decide whether to add or subtract
-                operation = random.choice(['add', 'subtract'])
+                operation = random.choice(["add", "subtract"])
                 change_value = random.randint(1, 5)
 
-                if operation == 'subtract':
+                if operation == "subtract":
                     total -= change_value
                     if total < 42:  # Ensure the total doesn't go below 42
                         total = 42
-                elif operation == 'add':
+                elif operation == "add":
                     total += change_value
                     if total > 50:  # Ensure the total doesn't go above 50
                         total = 50
@@ -878,10 +931,8 @@ def stream():
             yield f"data: {total}\n\n"
             time.sleep(10)  # Send response every 10 seconds
 
-    return Response(generate(), mimetype='text/event-stream')
+    return Response(generate(), mimetype="text/event-stream")
 
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
-    

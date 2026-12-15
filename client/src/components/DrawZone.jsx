@@ -20,11 +20,12 @@ const DrawZone = ({ setZoneSaved }) => {
   const [refreshFlag, setRefreshFlag] = useState(0);
 
   const fetchImage = () => {
-    axios.get(`${API_BASE_URL}/zone_image`)
-      .then(response => {
+    axios
+      .get(`${API_BASE_URL}/zone_image`)
+      .then((response) => {
         setImageUrl(API_BASE_URL + response.data.image_url);
       })
-      .catch(error => {
+      .catch((error) => {
         setError('Failed to fetch image URL.');
       });
   };
@@ -66,7 +67,7 @@ const DrawZone = ({ setZoneSaved }) => {
     ctx.closePath();
     ctx.stroke();
 
-    points.forEach(point => {
+    points.forEach((point) => {
       ctx.fillStyle = 'blue';
       ctx.beginPath();
       ctx.arc(point.x, point.y, 5, 0, Math.PI * 2);
@@ -89,7 +90,7 @@ const DrawZone = ({ setZoneSaved }) => {
 
       if (response.data) {
         alert(`Zone saved: ${JSON.stringify(response.data)}`);
-        setZoneSaved(true);  // Acknowledge that the zone has been saved
+        setZoneSaved(true); // Acknowledge that the zone has been saved
       } else {
         alert('Failed to save zone.');
       }
@@ -102,7 +103,7 @@ const DrawZone = ({ setZoneSaved }) => {
     const mouseX = e.nativeEvent.offsetX;
     const mouseY = e.nativeEvent.offsetY;
 
-    const pointIndex = points.findIndex(point => {
+    const pointIndex = points.findIndex((point) => {
       return Math.abs(mouseX - point.x) < 10 && Math.abs(mouseY - point.y) < 10;
     });
 
@@ -128,40 +129,39 @@ const DrawZone = ({ setZoneSaved }) => {
 
   const handleRefresh = () => {
     setPoints(defaultPoints);
-    setRefreshFlag(prev => prev + 1);
+    setRefreshFlag((prev) => prev + 1);
   };
 
   return (
-<div className="bg-[#1e293b] rounded-lg shadow-lg p-6 w-full h-full flex flex-col items-center justify-center">
-  <h1 className="text-2xl font-bold mb-4 text-[#e2e8f0] text-center">Draw Zone on Image</h1>
-  {error ? (
-    <p className="text-[#38bdf8] text-sm text-center">{error}</p>
-  ) : (
-    <canvas
-      ref={canvasRef}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      className="border border-[#e2e8f0] cursor-crosshair rounded-lg"
-      style={{ width: '640px', height: '640px' }}
-    />
-  )}
-  <div className="mt-4 flex w-[50%] justify-center gap-4">
-    <button
-      onClick={handleSave}
-      className="w-full py-2 text-lg font-semibold rounded-lg bg-[#38bdf8] text-[#0f172a] hover:bg-blue-400 transition duration-300 ease-in-out"
-    >
-      Save
-    </button>
-    <button
-      onClick={handleRefresh}
-      className="w-full py-2 text-lg font-semibold rounded-lg bg-[#38bdf8] text-[#0f172a] hover:bg-blue-400 transition duration-300 ease-in-out"
-    >
-      Refresh
-    </button>
-  </div>
-</div>
-
+    <div className="bg-[#1e293b] rounded-lg shadow-lg p-6 w-full h-full flex flex-col items-center justify-center">
+      <h1 className="text-2xl font-bold mb-4 text-[#e2e8f0] text-center">Draw Zone on Image</h1>
+      {error ? (
+        <p className="text-[#38bdf8] text-sm text-center">{error}</p>
+      ) : (
+        <canvas
+          ref={canvasRef}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          className="border border-[#e2e8f0] cursor-crosshair rounded-lg"
+          style={{ width: '640px', height: '640px' }}
+        />
+      )}
+      <div className="mt-4 flex w-[50%] justify-center gap-4">
+        <button
+          onClick={handleSave}
+          className="w-full py-2 text-lg font-semibold rounded-lg bg-[#38bdf8] text-[#0f172a] hover:bg-blue-400 transition duration-300 ease-in-out"
+        >
+          Save
+        </button>
+        <button
+          onClick={handleRefresh}
+          className="w-full py-2 text-lg font-semibold rounded-lg bg-[#38bdf8] text-[#0f172a] hover:bg-blue-400 transition duration-300 ease-in-out"
+        >
+          Refresh
+        </button>
+      </div>
+    </div>
   );
 };
 

@@ -1,5 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 
@@ -15,13 +23,13 @@ const FeedingFrequencyChart = ({ cowId, date, selectedPeriod }) => {
           params: {
             date: formattedDate,
             period: selectedPeriod,
-            cow_id: cowId
-          }
+            cow_id: cowId,
+          },
         });
 
-        const transformedData = response.data.map(item => ({
-          "Period": item["Period"],
-          "Feeding Frequency": item["Feeding Frequency"]
+        const transformedData = response.data.map((item) => ({
+          Period: item['Period'],
+          'Feeding Frequency': item['Feeding Frequency'],
         }));
 
         setData(transformedData);
@@ -34,12 +42,9 @@ const FeedingFrequencyChart = ({ cowId, date, selectedPeriod }) => {
   }, [formattedDate, selectedPeriod, cowId]);
   // console.log('Chart Data:', data);
 
-
   return (
-    <div className='h-full w-full'>
-      <h1 className="text-white text-2xl font-semibold m-2">
-      Feeding Frequency Analysis
-      </h1>
+    <div className="h-full w-full">
+      <h1 className="text-white text-2xl font-semibold m-2">Feeding Frequency Analysis</h1>
 
       <ResponsiveContainer width="100%" height={400}>
         {data.length > 0 ? (
@@ -56,7 +61,6 @@ const FeedingFrequencyChart = ({ cowId, date, selectedPeriod }) => {
       </ResponsiveContainer>
     </div>
   );
-  
 };
 
 export default FeedingFrequencyChart;

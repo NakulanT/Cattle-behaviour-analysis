@@ -3,7 +3,7 @@ import axios from 'axios';
 import { dotSpinner } from 'ldrs';
 import { API_BASE_URL } from '../config';
 
-dotSpinner.register()
+dotSpinner.register();
 
 const VideoUpload = ({ setVideoUploadStatus }) => {
   const [videoFile, setVideoFile] = useState(null);
@@ -42,13 +42,9 @@ const VideoUpload = ({ setVideoUploadStatus }) => {
     }
   };
   if (uploading) {
-    return(
-    <div className="bg-gray-900 min-h-screen flex items-center justify-center">
-        <l-dot-spinner
-          size="40"
-          speed="0.9"
-          color="white"
-        ></l-dot-spinner>
+    return (
+      <div className="bg-gray-900 min-h-screen flex items-center justify-center">
+        <l-dot-spinner size="40" speed="0.9" color="white"></l-dot-spinner>
         <h1 className="text-2xl font-bold text-[#e2e8f0] ml-4">Uploading video, please wait...</h1>
       </div>
     );

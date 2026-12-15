@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import Linecharts from '../components/Linecharts.jsx';
-import CalendarHeatmap from "../components/CalanderHeatmap";
-import Piechart from "../components/Piechart";
+import CalendarHeatmap from '../components/CalanderHeatmap';
+import Piechart from '../components/Piechart';
 import DiseaseBarChart from '../components/DiseaseBarChart.jsx';
 import CattleRadarChart from '../components/CattleRadarChart.jsx';
 import { API_BASE_URL } from '../config';
@@ -33,7 +33,7 @@ const Sample = () => {
           lyingDown: day.lyingDown,
         }));
         setTrendsData(formattedWeeklyData);
-        console.log("Weekly Data: ", formattedWeeklyData);
+        console.log('Weekly Data: ', formattedWeeklyData);
       } catch (error) {
         setError(error);
       }
@@ -45,14 +45,13 @@ const Sample = () => {
   useEffect(() => {
     const fetchMonthlyData = async () => {
       try {
-        const response = await axios.get(`${API_BASE_URL}/cow/${cowId}`,
-           {
+        const response = await axios.get(`${API_BASE_URL}/cow/${cowId}`, {
           // params: {
           //   period: 'monthly',
           //   cow_id: cowId,
           // },
         });
-        console.log(response.data)
+        console.log(response.data);
         const formattedMonthlyData = response.data.monthlyData.map((month) => ({
           name: month.name,
           standing: month.standing,
@@ -60,7 +59,7 @@ const Sample = () => {
           lyingDown: month.lyingDown,
         }));
         setMonthlyData(formattedMonthlyData);
-        console.log("Monthly Data: ", formattedMonthlyData);
+        console.log('Monthly Data: ', formattedMonthlyData);
       } catch (error) {
         setError(error);
       }
@@ -83,55 +82,173 @@ const Sample = () => {
     'Out of Camera': 2,
   };
 
-
   const calendarData = [
-        
-    { "date": "2024-01-01", "value": 30 }, 
-    { "date": "2024-01-02", "value": 45 },
-    { "date": "2024-01-03", "value": 0 },
-    { "date": "2024-01-04", "value": 50 },
-    { "date": "2024-01-05", "value": 35 },
-    { "date": "2024-01-06", "value": 60 },
-    { "date": "2024-01-07", "value": 40 },
-    { "date": "2024-01-08", "value": 55 },
-    { "date": "2024-01-09", "value": 20 },
-    { "date": "2024-01-10", "value": 45 },
-    { "date": "2024-01-11", "value": 38 },
-    { "date": "2024-01-12", "value": 50 },
-    { "date": "2024-01-13", "value": 25 },
-    { "date": "2024-01-14", "value": 60 },
-    { "date": "2024-01-15", "value": 70 },
-    { "date": "2024-01-16", "value": 42 },
-    { "date": "2024-01-17", "value": 34 },
-    { "date": "2024-01-18", "value": 60 },
-    { "date": "2024-01-19", "value": 27 },
-    { "date": "2024-01-20", "value": 65 },
-    { "date": "2024-01-21", "value": 40 },
-    { "date": "2024-01-22", "value": 30 },
-    { "date": "2024-01-23", "value": 55 },
-    { "date": "2024-01-24", "value": 35 },
-    { "date": "2024-01-25", "value": 60 },
-    { "date": "2024-01-26", "value": 50 },
-    { "date": "2024-01-27", "value": 48 },
-    { "date": "2024-01-28", "value": 25 },
-    { "date": "2024-01-29", "value": 70 },
-    { "date": "2024-01-30", "value": 38 },
-    { "date": "2024-01-31", "value": 60 }
+    { date: '2024-01-01', value: 30 },
+    { date: '2024-01-02', value: 45 },
+    { date: '2024-01-03', value: 0 },
+    { date: '2024-01-04', value: 50 },
+    { date: '2024-01-05', value: 35 },
+    { date: '2024-01-06', value: 60 },
+    { date: '2024-01-07', value: 40 },
+    { date: '2024-01-08', value: 55 },
+    { date: '2024-01-09', value: 20 },
+    { date: '2024-01-10', value: 45 },
+    { date: '2024-01-11', value: 38 },
+    { date: '2024-01-12', value: 50 },
+    { date: '2024-01-13', value: 25 },
+    { date: '2024-01-14', value: 60 },
+    { date: '2024-01-15', value: 70 },
+    { date: '2024-01-16', value: 42 },
+    { date: '2024-01-17', value: 34 },
+    { date: '2024-01-18', value: 60 },
+    { date: '2024-01-19', value: 27 },
+    { date: '2024-01-20', value: 65 },
+    { date: '2024-01-21', value: 40 },
+    { date: '2024-01-22', value: 30 },
+    { date: '2024-01-23', value: 55 },
+    { date: '2024-01-24', value: 35 },
+    { date: '2024-01-25', value: 60 },
+    { date: '2024-01-26', value: 50 },
+    { date: '2024-01-27', value: 48 },
+    { date: '2024-01-28', value: 25 },
+    { date: '2024-01-29', value: 70 },
+    { date: '2024-01-30', value: 38 },
+    { date: '2024-01-31', value: 60 },
   ];
 
   const monthlyDiseaseCount = [
-    { name: 'Jan', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 2, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Feb', Lameness: 3, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Mar', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Apr', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 4, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'May', Lameness: 0, 'Inadequate Bedding': 4, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 2 },
-    { name: 'Jun', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 3, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Jul', Lameness: 2, 'Inadequate Bedding': 3, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Aug', Lameness: 0, 'Inadequate Bedding': 4, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Sep', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 5, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Oct', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 2, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Nov', Lameness: 0, 'Inadequate Bedding': 3, 'Postpartum Fatigue': 0, 'Depression or Illness': 0, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
-    { name: 'Dec', Lameness: 0, 'Inadequate Bedding': 0, 'Postpartum Fatigue': 0, 'Depression or Illness': 2, Anorexia: 0, 'Boredom or Anxiety': 0, Fatigue: 0, 'Heat Stress': 0 },
+    {
+      name: 'Jan',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 2,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Feb',
+      Lameness: 3,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Mar',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Apr',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 4,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'May',
+      Lameness: 0,
+      'Inadequate Bedding': 4,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 2,
+    },
+    {
+      name: 'Jun',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 3,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Jul',
+      Lameness: 2,
+      'Inadequate Bedding': 3,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Aug',
+      Lameness: 0,
+      'Inadequate Bedding': 4,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Sep',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 5,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Oct',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 2,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Nov',
+      Lameness: 0,
+      'Inadequate Bedding': 3,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 0,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
+    {
+      name: 'Dec',
+      Lameness: 0,
+      'Inadequate Bedding': 0,
+      'Postpartum Fatigue': 0,
+      'Depression or Illness': 2,
+      Anorexia: 0,
+      'Boredom or Anxiety': 0,
+      Fatigue: 0,
+      'Heat Stress': 0,
+    },
   ];
 
   const raderdata = {

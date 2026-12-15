@@ -4,12 +4,11 @@ import { CircularProgressbar, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 import { useNavigate } from 'react-router-dom';
 import ProgressCard from './ProgressCard';
-import { hourglass } from 'ldrs'
-import { AiFillAlert } from "react-icons/ai";
+import { hourglass } from 'ldrs';
+import { AiFillAlert } from 'react-icons/ai';
 import { API_BASE_URL } from '../../config';
 
-
-hourglass.register()
+hourglass.register();
 
 // Function to calculate threshold based on the period type
 const getThresholds = (period, daysInPeriod) => {
@@ -49,11 +48,10 @@ const CowBehaviorDetails = ({ trendType, date }) => {
         try {
           const apiUrl = `${API_BASE_URL}/cow_behavior?date=${date}&period=${trendType}`;
           // const apiUrl1 = `${API_BASE_URL}/cow_behavior?date=${date}&period=${'one'}`;
-          
+
           const response = await axios.get(apiUrl);
           // const response1 = await axios.get(apiUrl1);
           // console.log(response1);
-          
 
           if (response.data.error) {
             setError(response.data.error);
@@ -73,25 +71,24 @@ const CowBehaviorDetails = ({ trendType, date }) => {
     fetchCowBehaviorData();
   }, [date, trendType]);
 
-
-
-
-
-
   if (loading) {
-    return <div className="flex flex-col justify-center items-center w-full h-full ">
-<l-hourglass  bg-opacity="0.1" size="96" speed="1.5" color="#ff99cc"></l-hourglass>
-    </div>;
+    return (
+      <div className="flex flex-col justify-center items-center w-full h-full ">
+        <l-hourglass bg-opacity="0.1" size="96" speed="1.5" color="#ff99cc"></l-hourglass>
+      </div>
+    );
   }
 
-  const { lyingThreshold, eatingThreshold, standingThreshold } = getThresholds(trendType, daysInPeriod);
+  const { lyingThreshold, eatingThreshold, standingThreshold } = getThresholds(
+    trendType,
+    daysInPeriod,
+  );
 
   return (
     <div className="container mx-auto p-4 bg-gray-800 text-gray-100 rounded-lg shadow-lg ">
-      <div className='text-2xl font-bold mb-4 text-white flex gap-3 items-center'>
+      <div className="text-2xl font-bold mb-4 text-white flex gap-3 items-center">
         <h1 className="">Cattle Health Alerts ({trendType})</h1>
-        <AiFillAlert className='text-3xl' />
-
+        <AiFillAlert className="text-3xl" />
       </div>
 
       {error ? (
@@ -102,38 +99,38 @@ const CowBehaviorDetails = ({ trendType, date }) => {
             id={1}
             date={date}
             trendType={trendType}
-            title='Lameness'
+            title="Lameness"
             data={cowBehaviorData?.lying_less_than_8}
           />
           <ProgressCard
             id={2}
             date={date}
             trendType={trendType}
-            title='Postpartum Fatigue or Metabolic Disorders'
+            title="Postpartum Fatigue or Metabolic Disorders"
             data={cowBehaviorData?.lying_more_than_12}
           />
           <ProgressCard
             date={date}
             trendType={trendType}
-            title='Anorexia or Social Dominance Issues'
+            title="Anorexia or Social Dominance Issues"
             data={cowBehaviorData?.eating_less_than_3}
           />
           <ProgressCard
             date={date}
             trendType={trendType}
-            title='Nutritional Deficiency or Anxiety'
+            title="Nutritional Deficiency or Anxiety"
             data={cowBehaviorData?.eating_more_than_6}
           />
           <ProgressCard
             date={date}
             trendType={trendType}
-            title='Weakness or Fatigue'
+            title="Weakness or Fatigue"
             data={cowBehaviorData?.standing_less_than_4}
           />
           <ProgressCard
             date={date}
             trendType={trendType}
-            title='Heat Stress'
+            title="Heat Stress"
             data={cowBehaviorData?.standing_more_than_8}
           />
         </div>
@@ -141,7 +138,5 @@ const CowBehaviorDetails = ({ trendType, date }) => {
     </div>
   );
 };
-
-
 
 export default CowBehaviorDetails;

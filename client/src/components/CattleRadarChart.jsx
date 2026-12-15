@@ -1,5 +1,13 @@
 import React from 'react';
-import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Legend } from 'recharts';
+import {
+  Radar,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts';
 
 const CattleBehaviorComparisonChart = ({ data }) => {
   // Check if data is available
@@ -10,10 +18,26 @@ const CattleBehaviorComparisonChart = ({ data }) => {
   // Calculate Movement by adding Standing and Eating values
   const radarChartData = [
     { behavior: 'Eating', avg: data.avg.eating || 0, selected: data.selected_date.eating || 0 },
-    { behavior: 'Standing', avg: data.avg.standing || 0, selected: data.selected_date.standing || 0 },
-    { behavior: 'Lying Down', avg: data.avg.lyingDown || 0, selected: data.selected_date.lyingdown || 0 },
-    { behavior: 'Not Recognized', avg: data.avg.not_reconized || 0, selected: data.selected_date.not_reconized || 0 },
-    { behavior: 'Movement', avg: (data.avg.eating || 0) + (data.avg.standing || 0), selected: (data.selected_date.eating || 0) + (data.selected_date.standing || 0) },
+    {
+      behavior: 'Standing',
+      avg: data.avg.standing || 0,
+      selected: data.selected_date.standing || 0,
+    },
+    {
+      behavior: 'Lying Down',
+      avg: data.avg.lyingDown || 0,
+      selected: data.selected_date.lyingdown || 0,
+    },
+    {
+      behavior: 'Not Recognized',
+      avg: data.avg.not_reconized || 0,
+      selected: data.selected_date.not_reconized || 0,
+    },
+    {
+      behavior: 'Movement',
+      avg: (data.avg.eating || 0) + (data.avg.standing || 0),
+      selected: (data.selected_date.eating || 0) + (data.selected_date.standing || 0),
+    },
   ];
 
   return (
@@ -30,17 +54,14 @@ const CattleBehaviorComparisonChart = ({ data }) => {
             />
             <PolarRadiusAxis
               angle={30}
-              domain={[0, Math.max(...radarChartData.map(item => Math.max(item.avg, item.selected))) || 10]} // Dynamic max range
+              domain={[
+                0,
+                Math.max(...radarChartData.map((item) => Math.max(item.avg, item.selected))) || 10,
+              ]} // Dynamic max range
               tick={{ fill: '#E2E8F0', fontSize: 12 }}
               axisLine={false}
             />
-            <Radar
-              name="Average"
-              dataKey="avg"
-              stroke="#4299E1"
-              fill="#4299E1"
-              fillOpacity={0.6}
-            />
+            <Radar name="Average" dataKey="avg" stroke="#4299E1" fill="#4299E1" fillOpacity={0.6} />
             <Radar
               name="Selected Date"
               dataKey="selected"
@@ -62,4 +83,3 @@ const CattleBehaviorComparisonChart = ({ data }) => {
 };
 
 export default CattleBehaviorComparisonChart;
-

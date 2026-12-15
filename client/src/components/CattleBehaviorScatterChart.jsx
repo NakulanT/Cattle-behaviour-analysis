@@ -105,7 +105,7 @@ export default function CattleBehaviorScatterChart() {
           bgcolor: 'background.default',
           p: 4,
           borderRadius: '8px',
-          backgroundColor:'#1f2937'
+          backgroundColor: '#1f2937',
         }}
       >
         <Paper elevation={3} sx={{ width: '100%', p: 2, bgcolor: '#1f2937' }}>

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { PieChart } from '@mui/x-charts/PieChart';
 
@@ -36,8 +35,8 @@ const SmallerRadiusPiechart = ({ data }) => {
   };
 
   return (
-    <div className='bg-gray-800 p-6 rounded-lg h-96 w-full flex items-center justify-center'>
-    <h1>Basic Info</h1>
+    <div className="bg-gray-800 p-6 rounded-lg h-96 w-full flex items-center justify-center">
+      <h1>Basic Info</h1>
       <PieChart {...pieParams} />
     </div>
   );

@@ -12,6 +12,7 @@ from sklearn.preprocessing import StandardScaler
 
 from config import DATA_DIR
 
+
 # Step 1: Combine all daily files into a single DataFrame
 def combine_files(directory_path):
     combined_data = pd.DataFrame()
@@ -27,29 +28,33 @@ def combine_files(directory_path):
     return combined_data
 
 
-
 def calculate_averages(data):
     # Ensure that Cow ID and behavior columns exist in the dataset
-    if not all(col in data.columns for col in ['Cow ID', 'Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)']):
+    if not all(
+        col in data.columns
+        for col in ["Cow ID", "Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]
+    ):
         raise ValueError("Required columns are missing in the dataset.")
 
     # Convert the time-related columns to numeric, forcing errors to NaN (in case non-numeric data exists)
-    data['Lying Time (min)'] = pd.to_numeric(data['Lying Time (min)'], errors='coerce')
-    data['Standing Time (min)'] = pd.to_numeric(data['Standing Time (min)'], errors='coerce')
-    data['Eating Time (min)'] = pd.to_numeric(data['Eating Time (min)'], errors='coerce')
-    
+    data["Lying Time (min)"] = pd.to_numeric(data["Lying Time (min)"], errors="coerce")
+    data["Standing Time (min)"] = pd.to_numeric(data["Standing Time (min)"], errors="coerce")
+    data["Eating Time (min)"] = pd.to_numeric(data["Eating Time (min)"], errors="coerce")
+
     # Check if the conversion resulted in NaN values and display a message
-    if data[['Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)']].isnull().any().any():
+    if data[["Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]].isnull().any().any():
         print("Warning: Non-numeric values found and converted to NaN.")
 
     # Drop rows where Cow ID or any of the behavior columns are missing
-    data_cleaned = data.dropna(subset=['Cow ID', 'Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)'])
-    
+    data_cleaned = data.dropna(
+        subset=["Cow ID", "Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]
+    )
+
     # Group by Cow ID and calculate average time for lying, standing, and eating
-    average_behavior = data_cleaned.groupby('Cow ID').mean()
+    average_behavior = data_cleaned.groupby("Cow ID").mean()
 
     # Ensure that only numeric columns are retained for analysis
-    return average_behavior[['Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)']]
+    return average_behavior[["Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]]
 
 
 # Step 3: Perform K-means clustering
@@ -63,22 +68,25 @@ def perform_clustering(data, num_clusters):
     clusters = kmeans.fit_predict(scaled_data)
 
     # Add cluster labels to the data
-    data['Cluster'] = clusters
+    data["Cluster"] = clusters
     return data, kmeans
+
 
 # Step 4: Visualize the clusters
 def visualize_clusters(data):
     plt.figure(figsize=(10, 7))
-    plt.scatter(data['Lying Time (min)'], data['Standing Time (min)'], c=data['Cluster'], cmap='viridis')
-    plt.xlabel('Lying Time (min)')
-    plt.ylabel('Standing Time (min)')
-    plt.title('Clustering of Cow Behavior (Lying vs. Standing)')
-    plt.colorbar(label='Cluster')
+    plt.scatter(
+        data["Lying Time (min)"], data["Standing Time (min)"], c=data["Cluster"], cmap="viridis"
+    )
+    plt.xlabel("Lying Time (min)")
+    plt.ylabel("Standing Time (min)")
+    plt.title("Clustering of Cow Behavior (Lying vs. Standing)")
+    plt.colorbar(label="Cluster")
     plt.show()
+
 
 # Main function to execute the steps
 if __name__ == "__main__":
-    
     directory_path = DATA_DIR  # Directory containing the daily CSV files
 
     # # Combine files
@@ -86,10 +94,13 @@ if __name__ == "__main__":
     # print(combined_data[['Cow ID', 'Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)']].info())
     # Main function to check data and calculate averages
     # Assuming combined_data is already populated with data
-    print(combined_data[['Cow ID', 'Lying Time (min)', 'Standing Time (min)', 'Eating Time (min)']].info())  # Debugging: Print data info
+    print(
+        combined_data[
+            ["Cow ID", "Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]
+        ].info()
+    )  # Debugging: Print data info
     average_behavior = calculate_averages(combined_data)
     print(average_behavior.head())  # Check the result
-
 
     # # Calculate average behavior per cow
     # average_behavior = calculate_averages(combined_data)
@@ -99,4 +110,3 @@ if __name__ == "__main__":
 
     # # Visualize the clusters
     # visualize_clusters(clustered_data)
-

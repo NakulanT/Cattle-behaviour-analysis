@@ -17,8 +17,10 @@ from ultralytics import YOLO
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config import LEGACY_BEHAVIOUR_MODEL_PATH, SAMPLE_VIDEO_PATH, SHAPE_MODEL_PATH  # noqa: E402
 
+
 def check_cuda():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
 
 device = check_cuda()
 print(f"Using device: {device}")
@@ -34,10 +36,12 @@ shape_model = YOLO(str(SHAPE_MODEL_PATH))
 # Map behavior class IDs to names
 behaviours = {0: "Lying down", 1: "Eating", 2: "Standing"}
 
+
 def distance_to_center(x1, y1, x2, y2, img_center):
     box_center_x = (x1 + x2) / 2
     box_center_y = (y1 + y2) / 2
     return np.sqrt((box_center_x - img_center[0]) ** 2 + (box_center_y - img_center[1]) ** 2)
+
 
 def shape_finder(detected_area, x_offset, y_offset, ax, original_size):
     shape_model_results = shape_model.predict(detected_area)
@@ -57,11 +61,14 @@ def shape_finder(detected_area, x_offset, y_offset, ax, original_size):
         x1, y1, x2, y2 = map(int, box)
         x1, y1 = max(0, x1 + x_offset), max(0, y1 + y_offset)
         x2, y2 = min(original_size[1], x2 + x_offset), min(original_size[0], y2 + y_offset)
-        
-        ax.text(x1, y1, class_id, color='white', fontsize=12, bbox=dict(facecolor='red', alpha=0.5))
-        ax.add_patch(Rectangle((x1, y1), x2 - x1, y2 - y1, fill=False, edgecolor='red', linewidth=2))
+
+        ax.text(x1, y1, class_id, color="white", fontsize=12, bbox=dict(facecolor="red", alpha=0.5))
+        ax.add_patch(
+            Rectangle((x1, y1), x2 - x1, y2 - y1, fill=False, edgecolor="red", linewidth=2)
+        )
 
     return predicted_classes
+
 
 def display_cropped_images(result):
     detected_areas = []
@@ -71,6 +78,7 @@ def display_cropped_images(result):
         detected_areas.append((detected_area, x1, y1, behavior_box.cls))
 
     return detected_areas
+
 
 # Process video input
 video_path = str(SAMPLE_VIDEO_PATH)
@@ -107,20 +115,26 @@ while cap.isOpened():
         detection_model_result = behaviour_model.predict(frame, conf=0.45)
         for result in detection_model_result:
             cropped_images = display_cropped_images(result)
-            
+
             for detected_area, x_offset, y_offset, behavior_class_id in cropped_images:
                 fig, ax = plt.subplots(figsize=(10, 10))
-                
+
                 img = cv2.cvtColor(detected_area, cv2.COLOR_BGR2RGB)
                 ax.imshow(img)
-                ax.axis('off')
+                ax.axis("off")
 
-                shape_classes = shape_finder(detected_area, x_offset, y_offset, ax, result.orig_img.shape)
+                shape_classes = shape_finder(
+                    detected_area, x_offset, y_offset, ax, result.orig_img.shape
+                )
 
                 behavior_name = behaviours.get(int(behavior_class_id.item()), "Unknown")
-                print(f"Frame {frame_number // fps + 1}: Behavior: {behavior_name} (ID: {behavior_class_id.item()}) has the following shape classes: {shape_classes}")
-                results.append(f"Frame {frame_number // fps + 1}: Behavior: {behavior_name} (ID: {behavior_class_id.item()}) has the following shape classes: {shape_classes}")
-                
+                print(
+                    f"Frame {frame_number // fps + 1}: Behavior: {behavior_name} (ID: {behavior_class_id.item()}) has the following shape classes: {shape_classes}"
+                )
+                results.append(
+                    f"Frame {frame_number // fps + 1}: Behavior: {behavior_name} (ID: {behavior_class_id.item()}) has the following shape classes: {shape_classes}"
+                )
+
                 plt.close(fig)  # Close the figure to avoid displaying it
 
     frame_number += 1

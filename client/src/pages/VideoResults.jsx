@@ -5,7 +5,7 @@ import Navbar from '../components/Navbar';
 import { DataGrid } from '@mui/x-data-grid';
 import { API_BASE_URL } from '../config';
 
-dotSpinner.register()
+dotSpinner.register();
 
 const VideoResults = () => {
   const [results, setResults] = useState([]);
@@ -35,19 +35,18 @@ const VideoResults = () => {
           console.log('Results:', response.data);
           setIsProcessing(false);
           const newResultsArray = Object.entries(response.data).map(([key, value]) => ({
-            count : value[1]?.count,
+            count: value[1]?.count,
             frameNumber: value[1]?.frameNumber,
             imageUrl: value[1]?.image_url,
             details: value[0],
           }));
 
           // Filter results to exclude completed frames
-          const filteredResults = newResultsArray.filter(result => !completedFrames.has(result.frameNumber));
-          
-          setResults(prevResults => [
-            ...prevResults,
-            ...filteredResults
-          ]);
+          const filteredResults = newResultsArray.filter(
+            (result) => !completedFrames.has(result.frameNumber),
+          );
+
+          setResults((prevResults) => [...prevResults, ...filteredResults]);
         }
       } catch (error) {
         console.error('Error fetching video results:', error);
@@ -65,7 +64,7 @@ const VideoResults = () => {
     if (results.length === 0 || isFinished) return;
 
     const displayInterval = setInterval(() => {
-      setCurrentIndex(prevIndex => {
+      setCurrentIndex((prevIndex) => {
         if (completedFrames.size >= results.length) {
           setIsFinished(true);
           clearInterval(displayInterval); // Stop interval if finished
@@ -78,7 +77,7 @@ const VideoResults = () => {
           nextIndex = (nextIndex + 1) % results.length;
         } while (completedFrames.has(results[nextIndex]?.frameNumber));
 
-        setCompletedFrames(prev => new Set([...prev, results[nextIndex]?.frameNumber]));
+        setCompletedFrames((prev) => new Set([...prev, results[nextIndex]?.frameNumber]));
         return nextIndex;
       });
     }, 1000);
@@ -97,11 +96,7 @@ const VideoResults = () => {
   if (isProcessing) {
     return (
       <div className="bg-gray-900 min-h-screen p-4 flex items-center justify-center">
-        <l-dot-spinner
-          size="40"
-          speed="0.9"
-          color="white"
-        ></l-dot-spinner>
+        <l-dot-spinner size="40" speed="0.9" color="white"></l-dot-spinner>
         <h1 className="text-2xl font-bold text-[#e2e8f0] ml-4">Processing video, please wait...</h1>
       </div>
     );
@@ -131,7 +126,7 @@ const VideoResults = () => {
     );
   }
 
-  const {count , frameNumber, imageUrl, details ,location } = results[currentIndex] || {};
+  const { count, frameNumber, imageUrl, details, location } = results[currentIndex] || {};
 
   // Prepare the columns for the DataGrid
   const columns = [
@@ -140,27 +135,21 @@ const VideoResults = () => {
     { field: 'value', headerName: 'Action', width: 300 }, // Correctly maps the action
     { field: 'location', headerName: 'Location', width: 300 }, // Correctly maps the location
   ];
-  
-  // Convert details object to rows
-// Convert details object to rows
-const rows = Object.entries(details).map(([key, value], index) => ({
-  id: index + 1, // Assign unique IDs for each row
-  key, // The key is the cattle label (e.g., "Cow 1")
-  value: value[0], // The action (e.g., "standing")
-  location: value[1], // The location (e.g., "camera 1") frame
-}));
 
+  // Convert details object to rows
+  // Convert details object to rows
+  const rows = Object.entries(details).map(([key, value], index) => ({
+    id: index + 1, // Assign unique IDs for each row
+    key, // The key is the cattle label (e.g., "Cow 1")
+    value: value[0], // The action (e.g., "standing")
+    location: value[1], // The location (e.g., "camera 1") frame
+  }));
 
   return (
     <div className="bg-gray-900 min-h-screen p-4">
       {/* Navbar */}
-      <Navbar 
-        trendType={trendType}
-        setTrendType={setTrendType}
-        date={date}
-        setDate={setDate}
-      />
-  
+      <Navbar trendType={trendType} setTrendType={setTrendType} date={date} setDate={setDate} />
+
       {/* Reset Frames button (Top-right corner) */}
       <div className="flex justify-end mb-4">
         <button
@@ -170,59 +159,64 @@ const rows = Object.entries(details).map(([key, value], index) => ({
           Reset Frames
         </button>
       </div>
-  
-{/* Main Content (Image and DataGrid) */}
-<div className="flex justify-between">
-  {/* Image on the left */}
-  <div className="w-1/2 pr-4 flex flex-col items-center">
-    {imageUrl ? (
-      <img
-        src={API_BASE_URL + imageUrl}
-        alt={`Frame ${frameNumber}`}
-        className="rounded-lg shadow-md"
-        style={{ width: '80%', height: '80%' }} // Fixed size for the image
-      />
-    ) : (
-      <p className="text-[#e2e8f0]">No image available</p>
-    )}
-  </div>
-  
-{/* DataGrid on the right */}
-<div className="w-1/2 pl-4 flex justify-center items-start"> {/* Use items-start for better alignment */}
-  {details && (
-    <div className="flex flex-col items-center" style={{ height: '80%', width: 'fit-content' }}>
-      <h1 className='text-white p-1 m-1 text-lg'>Serial number: {count}</h1>
-      <h1 className='text-white p-1 m-1 text-lg'>Frame Number: {frameNumber}</h1>
-      
-      {/* Wrap DataGrid in a div with flex-grow to take the remaining space */}
-      <div style={{ height: '90%', width: '100%' }}> {/* Ensure DataGrid takes full width */}
-        <DataGrid
-          rows={rows}
-          columns={columns}
-          pageSize={5}
-          rowsPerPageOptions={[5]}
-          sx={{
-            '& .MuiDataGrid-cell': {
-              color: 'white', // Text color for cells
-            },
-            '& .MuiDataGrid-columnHeader': {
-              backgroundColor: '#374151', // Header background color
-              color: 'white', // Header text color
-            },
-            '& .MuiDataGrid-footerContainer': {
-              backgroundColor: '#374151', // Footer background color
-            },
-          }}
-        />
-      </div>
-    </div>
-  )}
-</div>
 
+      {/* Main Content (Image and DataGrid) */}
+      <div className="flex justify-between">
+        {/* Image on the left */}
+        <div className="w-1/2 pr-4 flex flex-col items-center">
+          {imageUrl ? (
+            <img
+              src={API_BASE_URL + imageUrl}
+              alt={`Frame ${frameNumber}`}
+              className="rounded-lg shadow-md"
+              style={{ width: '80%', height: '80%' }} // Fixed size for the image
+            />
+          ) : (
+            <p className="text-[#e2e8f0]">No image available</p>
+          )}
+        </div>
 
+        {/* DataGrid on the right */}
+        <div className="w-1/2 pl-4 flex justify-center items-start">
+          {' '}
+          {/* Use items-start for better alignment */}
+          {details && (
+            <div
+              className="flex flex-col items-center"
+              style={{ height: '80%', width: 'fit-content' }}
+            >
+              <h1 className="text-white p-1 m-1 text-lg">Serial number: {count}</h1>
+              <h1 className="text-white p-1 m-1 text-lg">Frame Number: {frameNumber}</h1>
+
+              {/* Wrap DataGrid in a div with flex-grow to take the remaining space */}
+              <div style={{ height: '90%', width: '100%' }}>
+                {' '}
+                {/* Ensure DataGrid takes full width */}
+                <DataGrid
+                  rows={rows}
+                  columns={columns}
+                  pageSize={5}
+                  rowsPerPageOptions={[5]}
+                  sx={{
+                    '& .MuiDataGrid-cell': {
+                      color: 'white', // Text color for cells
+                    },
+                    '& .MuiDataGrid-columnHeader': {
+                      backgroundColor: '#374151', // Header background color
+                      color: 'white', // Header text color
+                    },
+                    '& .MuiDataGrid-footerContainer': {
+                      backgroundColor: '#374151', // Footer background color
+                    },
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
-}  
+};
 
 export default VideoResults;
