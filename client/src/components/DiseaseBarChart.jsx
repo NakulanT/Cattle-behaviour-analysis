@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ResponsiveContainer } from 'recharts';
 import { helix } from 'ldrs';
+import { API_BASE_URL } from '../config';
 
 helix.register();
 
@@ -12,7 +13,7 @@ const DiseaseBarChart = ({ cowId, date }) => {
 
   const fetchCowData = async (endDate) => {
     try {
-      const response = await axios.get(`http://127.0.0.1:5000/cow_all_data/${cowId}`, {
+      const response = await axios.get(`${API_BASE_URL}/cow_all_data/${cowId}`, {
         params: {
           end_date: endDate, // Send only the end date (YYYY-MM)
         },

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import axios from 'axios';
+import { API_BASE_URL } from '../config';
 
 const FeedingFrequencyChart = ({ cowId, date, selectedPeriod }) => {
   const [data, setData] = useState([]);
@@ -10,7 +11,7 @@ const FeedingFrequencyChart = ({ cowId, date, selectedPeriod }) => {
   useEffect(() => {
     const fetchFeedingFrequency = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:5000/feedingFrequency', {
+        const response = await axios.get(`${API_BASE_URL}/feedingFrequency`, {
           params: {
             date: formattedDate,
             period: selectedPeriod,

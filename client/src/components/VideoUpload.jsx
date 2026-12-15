@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { set } from 'mongoose';
 import { dotSpinner } from 'ldrs';
+import { API_BASE_URL } from '../config';
 
 dotSpinner.register()
 
@@ -25,7 +25,7 @@ const VideoUpload = ({ setVideoUploadStatus }) => {
 
     try {
       setUploading(true);
-      await axios.post('http://127.0.0.1:5000/zone_video', formData, {
+      await axios.post(`${API_BASE_URL}/zone_video`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },

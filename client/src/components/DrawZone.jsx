@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../config';
 
 const DrawZone = ({ setZoneSaved }) => {
   const defaultPoints = [
@@ -19,9 +20,9 @@ const DrawZone = ({ setZoneSaved }) => {
   const [refreshFlag, setRefreshFlag] = useState(0);
 
   const fetchImage = () => {
-    axios.get('http://127.0.0.1:5000/zone_image')
+    axios.get(`${API_BASE_URL}/zone_image`)
       .then(response => {
-        setImageUrl("http://127.0.0.1:5000" + response.data.image_url);
+        setImageUrl(API_BASE_URL + response.data.image_url);
       })
       .catch(error => {
         setError('Failed to fetch image URL.');
@@ -82,7 +83,7 @@ const DrawZone = ({ setZoneSaved }) => {
     };
 
     try {
-      const response = await axios.post('http://127.0.0.1:5000/coordinates', zone, {
+      const response = await axios.post(`${API_BASE_URL}/coordinates`, zone, {
         headers: { 'Content-Type': 'application/json' },
       });
 

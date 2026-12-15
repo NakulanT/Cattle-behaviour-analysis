@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { DataGrid } from '@mui/x-data-grid'; // Updated import
 import { Box, createTheme, ThemeProvider } from '@mui/material';
 import axios from 'axios';
+import { API_BASE_URL } from '../config';
 
 // Create a dark theme
 const darkTheme = createTheme({
@@ -31,7 +32,7 @@ const CowDataGrid = ({ date }) => {
             if (date) {
                 setLoading(true);
                 try {
-                    const apiUrl = `http://localhost:5000/get_cattle_behavior?date=${date}`;
+                    const apiUrl = `${API_BASE_URL}/get_cattle_behavior?date=${date}`;
                     console.log(apiUrl);
                     
                     const response = await axios.get(apiUrl);

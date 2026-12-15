@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import Linecharts from '../components/Linecharts.jsx';
 import CalendarHeatmap from "../components/CalanderHeatmap";
-import Piechart from "../components/PieChart";
+import Piechart from "../components/Piechart";
 import DiseaseBarChart from '../components/DiseaseBarChart.jsx';
 import CattleRadarChart from '../components/CattleRadarChart.jsx';
+import { API_BASE_URL } from '../config';
 
 const Sample = () => {
   const [view, setView] = useState('weekly');
@@ -19,7 +20,7 @@ const Sample = () => {
   useEffect(() => {
     const fetchWeeklyData = async () => {
       try {
-        const response = await axios.get(`http://127.0.0.1:5000/cow/${cowId}`, {
+        const response = await axios.get(`${API_BASE_URL}/cow/${cowId}`, {
           params: {
             period: 'weekly',
             cow_id: cowId,
@@ -44,7 +45,7 @@ const Sample = () => {
   useEffect(() => {
     const fetchMonthlyData = async () => {
       try {
-        const response = await axios.get(`http://127.0.0.1:5000/cow/${cowId}`,
+        const response = await axios.get(`${API_BASE_URL}/cow/${cowId}`,
            {
           // params: {
           //   period: 'monthly',

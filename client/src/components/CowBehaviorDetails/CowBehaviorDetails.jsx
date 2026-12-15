@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import ProgressCard from './ProgressCard';
 import { hourglass } from 'ldrs'
 import { AiFillAlert } from "react-icons/ai";
+import { API_BASE_URL } from '../../config';
 
 
 hourglass.register()
@@ -46,8 +47,8 @@ const CowBehaviorDetails = ({ trendType, date }) => {
     const fetchCowBehaviorData = async () => {
       if (date && trendType) {
         try {
-          const apiUrl = `http://localhost:5000/cow_behavior?date=${date}&period=${trendType}`;
-          // const apiUrl1 = `http://localhost:5000/cow_behavior?date=${date}&period=${'one'}`;
+          const apiUrl = `${API_BASE_URL}/cow_behavior?date=${date}&period=${trendType}`;
+          // const apiUrl1 = `${API_BASE_URL}/cow_behavior?date=${date}&period=${'one'}`;
           
           const response = await axios.get(apiUrl);
           // const response1 = await axios.get(apiUrl1);

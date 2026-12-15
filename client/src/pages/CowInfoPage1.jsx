@@ -2,12 +2,13 @@ import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 import Linecharts from '../components/Linecharts.jsx';
 import CalendarHeatmap from "../components/CalanderHeatmap";
-import Piechart from "../components/PieChart";
+import Piechart from "../components/Piechart";
 import DiseaseBarChart from '../components/DiseaseBarChart.jsx';
 import CattleRadarChart from '../components/CattleRadarChart.jsx';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import FeedingFrequencyChart from '../components/FeedingFrequencyChart.jsx';
 import Navbar from '../components/Navbar.jsx';
+import { API_BASE_URL } from '../config';
 
 const CowInfoPage1 = () => {
   const { cowId } = useParams();
@@ -42,7 +43,7 @@ const CowInfoPage1 = () => {
         
       
     //   const formattedDate = selectedDate.toISOString().split('T')[0];
-      const response = await axios.get(`http://127.0.0.1:5000/cow/${cowId}`, {
+      const response = await axios.get(`${API_BASE_URL}/cow/${cowId}`, {
         params: {
           date: formattedDate,
           period: selectedPeriod,

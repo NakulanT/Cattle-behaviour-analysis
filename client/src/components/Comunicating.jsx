@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircleIcon, CameraIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
 import { FcCameraIdentification } from "react-icons/fc";
+import { API_BASE_URL } from '../config';
 
 function Comunicating() {
   const [currentTotal, setCurrentTotal] = useState(50);
   const [initialTotal] = useState(50);
 
   useEffect(() => {
-    const eventSource = new EventSource('http://127.0.0.1:5000/stream');
+    const eventSource = new EventSource(`${API_BASE_URL}/stream`);
     eventSource.onmessage = function (event) {
       setCurrentTotal(parseInt(event.data));
     };

@@ -3,6 +3,7 @@ import axios from 'axios'; // Import axios
 import { BarChartIcon, HelpCircleIcon } from "lucide-react";
 import { Link, useNavigate } from 'react-router-dom';
 import TrendControls from '../components/TrendControls';
+import { API_BASE_URL } from '../config';
 
 export default function Navbar({ trendType, setTrendType, date, setDate }) {
   const [data, setCowBehaviorData] = useState([]); // Store fetched data
@@ -20,8 +21,8 @@ export default function Navbar({ trendType, setTrendType, date, setDate }) {
         const formattedDate = `${dateObject.getFullYear()}-${String(dateObject.getMonth() + 1).padStart(2, '0')}-${String(dateObject.getDate()).padStart(2, '0')}`;
 
         const apiUrl = formattedDate 
-          ? `http://localhost:5000/get_cattle_behavior?date=${formattedDate}`
-          : `http://localhost:5000/get_cattle_behavior`; // Endpoint for all data if no date
+          ? `${API_BASE_URL}/get_cattle_behavior?date=${formattedDate}`
+          : `${API_BASE_URL}/get_cattle_behavior`; // Endpoint for all data if no date
 
         const response = await axios.get(apiUrl);
 

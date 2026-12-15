@@ -3,6 +3,7 @@ import axios from 'axios';
 import { dotSpinner } from 'ldrs';
 import Navbar from '../components/Navbar';
 import { DataGrid } from '@mui/x-data-grid';
+import { API_BASE_URL } from '../config';
 
 dotSpinner.register()
 
@@ -26,7 +27,7 @@ const VideoResults = () => {
   useEffect(() => {
     const fetchResults = async () => {
       try {
-        const response = await axios.get('http://127.0.0.1:5000/video_results');
+        const response = await axios.get(`${API_BASE_URL}/video_results`);
 
         if (response.data.status === 'processing') {
           setIsProcessing(true);
@@ -176,7 +177,7 @@ const rows = Object.entries(details).map(([key, value], index) => ({
   <div className="w-1/2 pr-4 flex flex-col items-center">
     {imageUrl ? (
       <img
-        src={"http://127.0.0.1:5000" + imageUrl}
+        src={API_BASE_URL + imageUrl}
         alt={`Frame ${frameNumber}`}
         className="rounded-lg shadow-md"
         style={{ width: '80%', height: '80%' }} // Fixed size for the image
