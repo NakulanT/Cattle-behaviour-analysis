@@ -1,27 +1,58 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+
+# Environment files (keep the .env.example templates)
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Model weights (download from GitHub Releases into server/models/)
+*.pt
+*.pth
+*.onnx
+*.pkl
+models/
+server/models/*
+!server/models/.gitkeep
+
+# Videos and large media
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Datasets and generated outputs
+server/data/cattle_behavior_data/
+server/outputs/
+server/uploads/
+server/static/*.csv
+*.zip
+
 # Logs
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-models/
-server/models/
+# Node (the client has its own .gitignore as well)
+node_modules/
+dist/
