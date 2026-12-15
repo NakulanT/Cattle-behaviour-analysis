@@ -23,26 +23,11 @@ env/
 .ruff_cache/
 .ipynb_checkpoints/
 
-# Model weights (download from GitHub Releases into server/models/)
-*.pt
-*.pth
-*.onnx
-*.pkl
-server/models/*
-!server/models/.gitkeep
-
-# Videos and large media
-*.mp4
-*.avi
-*.mov
-*.mkv
-
 # Datasets and generated outputs
 server/data/cattle_behavior_data/
 server/outputs/
 server/uploads/
 server/static/*.csv
-*.zip
 
 # Logs
 logs/

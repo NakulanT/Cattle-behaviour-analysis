@@ -98,7 +98,8 @@ Cattle-behaviour-analysis/
 │   ├── data/
 │   │   ├── db/                  # small frame-level sample logs (used by /get_csv_data)
 │   │   └── cattle_behavior_data/    # daily CSVs (not in git: download or generate)
-│   ├── models/                  # YOLOv8 weights (not in git: download from Releases)
+│   ├── models/                  # YOLOv8 weights (behaviour_detection_model.pt)
+│   ├── samples/                 # sampleVideo.mp4
 │   ├── static/                  # class.json (sticker -> cow name), sampleImage.png
 │   ├── requirements.txt
 │   └── .env.example
@@ -113,19 +114,18 @@ Cattle-behaviour-analysis/
 - Python 3.10 or newer, with a version that PyTorch supports
 - Node.js 18 or newer and npm
 
-### 1. Get the model weights and data
+### 1. Models, sample video and data
 
-Large files are not stored in git. Download them from the [Releases page](https://github.com/NakulanT/Cattle-behaviour-analysis/releases) and put them here:
+The model weights and the sample video are included in the repository:
 
-| File | Put it in | Used by |
+| File | Location | Used by |
 | --- | --- | --- |
-| `newly_trained_behaviour.pt` | `server/models/` | behaviour model for the API server (`server.py`) |
-| `shape_detection_model.pt` | `server/models/` | sticker identification model (all entry points) |
-| `behaviour_detection_model.pt` | `server/models/` | earlier behaviour model (`legacy/app.py`, `scripts/`) |
-| `cattle_behavior_data.zip` | unzip into `server/data/` (gives `server/data/cattle_behavior_data/`) | dashboard APIs |
-| `sampleVideo.mp4` | `server/data/` | `scripts/detect_video.py`, or upload it on the `/upload` page |
+| `behaviour_detection_model.pt` | `server/models/` | behaviour model for `legacy/app.py` and `scripts/` |
+| `sampleVideo.mp4` | `server/samples/` | `scripts/detect_video.py`, or upload it on the `/upload` page |
 
-The daily CSVs are synthetic. Instead of downloading them, you can create a fresh set (random values, about 1,100 files):
+The API server (`server.py`) also expects two more weight files in `server/models/`: `newly_trained_behaviour.pt` (its behaviour model) and `shape_detection_model.pt` (the sticker identification model, used by every entry point). These files are not in the repository yet. Add them to `server/models/`, or point `BEHAVIOUR_MODEL_PATH` and `SHAPE_MODEL_PATH` at your own weights.
+
+The dashboard reads daily behaviour CSVs from `server/data/cattle_behavior_data/`, which is not stored in git. Download `cattle_behavior_data.zip` from the [Releases page](https://github.com/NakulanT/Cattle-behaviour-analysis/releases) and unzip it into `server/data/`. The data is synthetic, so you can also create a fresh set yourself (random values, about 1,100 files):
 
 ```bash
 cd server
@@ -163,7 +163,7 @@ python -m legacy.app                    # earlier Jinja-template version of the 
 python -m analytics.health_report       # print daily / weekly / monthly health reports
 python -m analytics.cluster             # print average behaviour per cow
 python scripts/detect_image.py          # run both models on static/sampleImage.png
-python scripts/detect_video.py          # run both models on data/sampleVideo.mp4
+python scripts/detect_video.py          # run both models on samples/sampleVideo.mp4
 ```
 
 ### Environment variables
@@ -182,7 +182,7 @@ Server (`server/.env`, all optional). Relative paths are resolved from `server/`
 | `DATA_DIR` | `data/cattle_behavior_data` | daily behaviour CSVs read by the dashboard APIs |
 | `FRAME_DB_DIR` | `data/db` | frame-level sample logs for `/get_csv_data` |
 | `OUTPUT_DIR` | `outputs` | where video processing writes its CSV results |
-| `SAMPLE_VIDEO_PATH` | `data/sampleVideo.mp4` | video used by `scripts/detect_video.py` |
+| `SAMPLE_VIDEO_PATH` | `samples/sampleVideo.mp4` | video used by `scripts/detect_video.py` |
 | `CAMERA_FIELD` | `Field A` | camera / field name stored with each detection |
 
 Client (`client/.env`):
@@ -214,7 +214,7 @@ All endpoints are in `server/server.py`. Dates use `YYYY-MM-DD`.
 ## Limitations
 
 - **The dashboard runs on synthetic data.** The analytics read daily summary CSVs. Those files come from `scripts/generate_sample_data.py` (random values for 10 cows). The video pipeline writes a different, per-frame CSV, and no step turns those results into daily summaries yet.
-- **Model weights are not in the repository.** Without the `.pt` files the server cannot start.
+- **Two model files are missing.** `newly_trained_behaviour.pt` and `shape_detection_model.pt` are not in the repository, and the server cannot start without them.
 - **One video at a time.** The uploaded video, zone and results live in memory on the server, uploads go to a temporary folder, and everything is lost when the server restarts.
 - **Simple zone rule.** Any cow whose box touches the zone is counted as eating, whatever the behaviour model said.
 - **Identification depends on stickers.** A cow is only identified if its sticker is visible and recognised. Otherwise it is "Unknown" and is not written to the results CSV.

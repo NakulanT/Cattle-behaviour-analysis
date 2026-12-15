@@ -34,7 +34,7 @@ HOST = os.getenv("FLASK_HOST", "127.0.0.1")
 PORT = int(os.getenv("FLASK_PORT", "5000"))
 DEBUG = _bool("FLASK_DEBUG", True)
 
-# YOLOv8 model weights (download them from the GitHub Releases page)
+# YOLOv8 model weights (kept in server/models/)
 MODELS_DIR = _path("MODELS_DIR", "models")
 # Behaviour model used by the API server (server.py)
 BEHAVIOUR_MODEL_PATH = _path("BEHAVIOUR_MODEL_PATH", MODELS_DIR / "newly_trained_behaviour.pt")
@@ -58,7 +58,7 @@ FRAME_DB_DIR = _path("FRAME_DB_DIR", "data/db")
 # Where the video pipeline writes its per-run CSV results
 OUTPUT_DIR = _path("OUTPUT_DIR", "outputs")
 # Sample video used by scripts/detect_video.py
-SAMPLE_VIDEO_PATH = _path("SAMPLE_VIDEO_PATH", "data/sampleVideo.mp4")
+SAMPLE_VIDEO_PATH = _path("SAMPLE_VIDEO_PATH", "samples/sampleVideo.mp4")
 
 # Name of the camera / field written next to every detection in the results CSV
 CAMERA_FIELD = os.getenv("CAMERA_FIELD", "Field A")
