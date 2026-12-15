@@ -1,8 +1,16 @@
-import pandas as pd
+"""Group cows by their average lying / standing / eating time (K-means).
+
+Run from the ``server/`` folder:  python -m analytics.cluster
+"""
+
 import os
-from sklearn.preprocessing import StandardScaler
-from sklearn.cluster import KMeans
+
 import matplotlib.pyplot as plt
+import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+
+from config import DATA_DIR
 
 # Step 1: Combine all daily files into a single DataFrame
 def combine_files(directory_path):
@@ -71,7 +79,7 @@ def visualize_clusters(data):
 # Main function to execute the steps
 if __name__ == "__main__":
     
-    directory_path = "cattle_behavior_data/"  # Replace with the directory containing the daily CSV files
+    directory_path = DATA_DIR  # Directory containing the daily CSV files
 
     # # Combine files
     combined_data = combine_files(directory_path)

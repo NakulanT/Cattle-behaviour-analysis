@@ -1,213 +1,52 @@
-from flask import Flask, request, jsonify, send_from_directory, url_for , send_file ,Response
-import os
-import cv2
-import torch
-import numpy as np
-from ultralytics import YOLO
-import tempfile
-from collections import defaultdict
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
-import pandas as pd
-import time
-import json
-from flask_cors import CORS
-import random
-from datetime import datetime, timedelta
-import calendar
-from datetime import datetime
+"""Flask API for the cattle behaviour dashboard.
+
+Run from the ``server/`` folder:  python server.py
+"""
+
 import csv
-import shutil
+import os
+import random
+import tempfile
 import threading
+import time
+from datetime import datetime, timedelta
+
+import cv2
+import pandas as pd
+from flask import Flask, Response, jsonify, request, send_from_directory, url_for
+from flask_cors import CORS
 from PIL import Image
 
-from calculation import calculate_total_behavior,get_cow_data_by_id,get_behavior_sums_by_day,convert_to_serializable
+import config
+from analytics.behavior import (
+    extract_date,
+    filter_cows,
+    generate_date_range,
+    load_behavior_data,
+    load_data_and_calculate_feeding_frequency,
+)
+from analytics.calculation import (
+    calculate_total_behavior,
+    convert_to_serializable,
+    get_behavior_sums_by_day,
+    get_cow_data_by_id,
+)
+from detection.pipeline import class_map, device, process_image
 
-
-app = Flask(__name__)
+app = Flask(__name__, static_folder=str(config.STATIC_DIR))
 CORS(app)
 
 # Create a temporary directory to store cached files
 cache_dir = tempfile.mkdtemp()
 
-os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-os.environ["KMP_INIT_AT_FORK"] = "FALSE"
-
-# Set up YOLO models
-# behaviour_model = YOLO(os.path.join("models", "behaviour_detection_model.pt"))
-behaviour_model = YOLO(os.path.join("models", "newly_trained_behaviour.pt"))
-shape_model = YOLO(os.path.join("models", "shape_detection_model.pt"))
-
-behaviours = {0: "Lying down", 2: "Eating", 1: "Standing"}
-
-VIDEO_PATH = ''  # Initialize the video path as an empty string
-COORDINATES = {}
-
-with open('static/class.json', 'r') as file:
-    class_map = json.load(file)
-
-def check_cuda():
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-device = check_cuda()
-
-def distance_to_center(x1, y1, x2, y2, img_center):
-    box_center_x = (x1 + x2) / 2
-    box_center_y = (y1 + y2) / 2
-    return np.sqrt((box_center_x - img_center[0]) ** 2 + (box_center_y - img_center[1]) ** 2)
-
-def shape_finder(detected_area, x_offset, y_offset, original_size):
-    shape_model_results = shape_model.predict(detected_area)
-    boxes = shape_model_results[0].boxes.xyxy.cpu().numpy()
-    class_ids = shape_model_results[0].boxes.cls.cpu().numpy()
-    predicted_classes = [shape_model_results[0].names[int(class_id)] for class_id in class_ids]
-
-    img_center = (detected_area.shape[1] / 2, detected_area.shape[0] / 2)
-
-    if len(boxes) > 1:
-        distances = [distance_to_center(*box, img_center) for box in boxes]
-        min_index = np.argmin(distances)
-        boxes = [boxes[min_index]]
-        predicted_classes = [predicted_classes[min_index]]
-
-    return predicted_classes
-
-def display_cropped_images(result):
-    detected_areas = []
-    for behavior_box in result.boxes:
-        x1, y1, x2, y2 = map(int, behavior_box.xyxy[0])
-        detected_area = result.orig_img[y1:y2, x1:x2]
-        detected_areas.append((detected_area, x1, y1, behavior_box.cls))
-
-    return detected_areas
-
-def draw_bounding_boxes(result, image_path, coordinates):
-    img = cv2.imread(image_path)
-
-    colors = {
-        "Lying down": (255, 0, 0),
-        "Eating": (0, 255, 0),
-        "Standing": (0, 0, 255),
-        "Unknown": (255, 255, 255)
-    }
-
-    # Draw behavior bounding boxes
-    for behavior_box in result.boxes:
-        x1, y1, x2, y2 = map(int, behavior_box.xyxy[0])
-        behavior_class_id = int(behavior_box.cls.item())
-        behavior_name = behaviours.get(behavior_class_id, "Unknown")
-
-        color = colors.get(behavior_name, (255, 255, 255))
-        cv2.rectangle(img, (x1, y1), (x2, y2), color, 2)
-        cv2.putText(img, behavior_name, (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2)
-
-    # Draw the quadrilateral for coordinates
-    quad_points = [
-        (int(coordinates['topLeft']['x']), int(coordinates['topLeft']['y'])),
-        (int(coordinates['topRight']['x']), int(coordinates['topRight']['y'])),
-        (int(coordinates['bottomRight']['x']), int(coordinates['bottomRight']['y'])),
-        (int(coordinates['bottomLeft']['x']), int(coordinates['bottomLeft']['y']))
-    ]
-    
-    # Draw the quadrilateral (line connecting the points)
-    quad_color = (0, 255, 255)  # Yellow color for the quadrilateral
-    cv2.polylines(img, [np.array(quad_points)], isClosed=True, color=quad_color, thickness=2)
-
-    boxed_image_path = os.path.join(cache_dir, "boxed_" + os.path.basename(image_path))
-    cv2.imwrite(boxed_image_path, img)
-
-    return boxed_image_path
-
-
-from shapely.geometry import Point, Polygon
-
-def is_point_in_quad(px, py, quad_coords):
-    """Check if a point (px, py) is inside the quadrilateral defined by quad_coords."""
-    polygon = Polygon([
-        (quad_coords['topLeft']['x'], quad_coords['topLeft']['y']),
-        (quad_coords['topRight']['x'], quad_coords['topRight']['y']),
-        (quad_coords['bottomRight']['x'], quad_coords['bottomRight']['y']),
-        (quad_coords['bottomLeft']['x'], quad_coords['bottomLeft']['y'])
-    ])
-    
-    point = Point(px, py)
-    return polygon.contains(point)
-
-def is_inside_coordinates(x1, y1, x2, y2, coordinates):
-    """Check if any part of the bounding box is inside the specified quadrilateral coordinates."""
-    print(x1, x2, y1, y2)
-    print(coordinates)
-
-    try:
-        topLeft = coordinates['topLeft']
-        topRight = coordinates['topRight']
-        bottomLeft = coordinates['bottomLeft']
-        bottomRight = coordinates['bottomRight']
-    except KeyError as e:
-        print(f"KeyError: Missing key {e} in coordinates.")
-        return False
-
-    # Bounding box corners
-    box_coords = [(x1, y1), (x2, y1), (x1, y2), (x2, y2)]
-    
-    # Check if any corner of the bounding box is inside the quadrilateral
-    for (x, y) in box_coords:
-        if is_point_in_quad(x, y, coordinates):
-            return True
-
-    return False
-
-def process_image(image_path):
-    global COORDINATES
-    print("COORDINATES:", COORDINATES)
-    results = []
-    behaviour_count = defaultdict(int)
-    
-    # Perform detection using the behavior model
-    detection_model_result = behaviour_model.predict(image_path, conf=0.45)
-    
-    for result in detection_model_result:
-        # Get cropped images for detected objects
-        cropped_images = display_cropped_images(result)
-        
-        for detected_area, x_offset, y_offset, behavior_class_id in cropped_images:
-            # Identify the shape of the detected object
-            shape_classes = shape_finder(detected_area, x_offset, y_offset, result.orig_img.shape)
-            behavior_name = behaviours.get(int(behavior_class_id.item()), "Unknown")
-            
-            # Define the bounding box coordinates
-            x1, y1, x2, y2 = x_offset, y_offset, x_offset + detected_area.shape[1], y_offset + detected_area.shape[0]
-            print("hereeeee is behaviour class ID", behavior_class_id ,type(result))
-            
-            # Check if the bounding box is inside the defined zone
-            if is_inside_coordinates(x1, y1, x2, y2, COORDINATES) :
-                # Set behavior to 'Eating' if inside coordinates
-                if shape_classes:
-                    result_str = {class_map[shape_classes[0]]: "Eating"}
-                else:
-                    result_str = {"Unknown": "Eating"}
-                    
-                behaviour_count["Eating"] += 1
-                
-            elif shape_classes:
-                # Use the detected behavior if not inside the zone csv
-                result_str = {class_map[shape_classes[0]]: behavior_name}
-                behaviour_count[behavior_name] += 1
-            else:
-                # Handle unknown cases
-                result_str = {"Unknown": behavior_name}
-
-            results.append(result_str)
-    
-    # Draw bounding boxes on the image
-    print("here it shows at draweing bouding box")
-    print(result)
-    print("end of the result")
-    boxed_image_path = draw_bounding_boxes(result, image_path, COORDINATES)
-    
-    
-    return results, boxed_image_path
+# Shared state for the upload -> draw zone -> process video flow
+VIDEO_PATH = ''  # Path of the last uploaded video
+COORDINATES = {}  # Zone drawn by the user (four corners)
+RESULTS = {}  # Global dictionary to store video processing results
+processing_thread = None  # Thread variable to handle video processing
+stop_event = threading.Event()  # Event to signal when to stop the current thread frame
+csv_file_path = ''  # Global variable to store the current CSV file path
+CAMERA = config.CAMERA_FIELD
 
     
 @app.route('/process', methods=['POST'])
@@ -230,7 +69,7 @@ def process_file():
         resized_image.save(file_path)
         
         start_time = time.time()
-        results, boxed_image_path = process_image(file_path)
+        results, boxed_image_path = process_image(file_path, COORDINATES, cache_dir)
         end_time = time.time()
         processing_time = round(end_time - start_time)
         
@@ -249,7 +88,7 @@ def cached_image(filename):
 
 @app.route('/get_csv_data', methods=['GET'])
 def get_csv_data():
-    csv_dir = 'db'
+    csv_dir = config.FRAME_DB_DIR
     try:
         csv_files = [f for f in os.listdir(csv_dir) if f.endswith('.csv')]
         csv_files = sorted(csv_files, key=extract_date)
@@ -271,23 +110,8 @@ def get_csv_data():
         print(f"Error: {str(e)}")
         return jsonify({"error": "An error occurred while processing the CSV files."}), 500
 
-def extract_date(filename):
-    parts = filename.split('_')
-    try:
-        return pd.to_datetime(f"20{parts[0]}-{parts[1]}-{parts[2].split('.')[0]}")
-    except:
-        print(f"Unexpected file format: {filename}")
-        return pd.NaT
 
 
-
-VIDEO_PATH = ''
-COORDINATES = {}
-RESULTS = {}  # Global dictionary to store video processing results
-processing_thread = None  # Thread variable to handle video processing
-stop_event = threading.Event()  # Event to signal when to stop the current thread frame
-csv_file_path = ''  # Global variable to store the current CSV file path
-CAMERA = 'Field A'
 
 @app.route('/coordinates', methods=['POST'])
 def handle_coordinates():
@@ -317,7 +141,8 @@ def handle_coordinates():
     if VIDEO_PATH:
         # Generate a CSV file name based on the current date
         current_date = datetime.now().strftime('%Y_%m_%d')
-        csv_file_path = os.path.join('static', f'{current_date}.csv')
+        os.makedirs(config.OUTPUT_DIR, exist_ok=True)
+        csv_file_path = os.path.join(config.OUTPUT_DIR, f'{current_date}.csv')
         print("CSV file will be saved at:", csv_file_path)
 
         # Get the FPS of the video
@@ -363,7 +188,7 @@ def process_video(video_path, csv_file_path, fps, stop_event):
                 cv2.imwrite(temp_frame_path, resized_frame)
 
                 # Process the frame and get the results
-                results, boxed_image_path = process_image(temp_frame_path)
+                results, boxed_image_path = process_image(temp_frame_path, COORDINATES, cache_dir)
                 print(f"Results for frame {frame_number}: {results}")
 
                 # Create a dictionary for the CSV row with 'nan' if a class is not detected frameNumber
@@ -505,9 +330,6 @@ def video_results():
 
 
 
-DATA_DIR = 'cattle_behavior_data/'
-
-
 
 @app.route('/get_cattle_behavior', methods=['GET'])
 def get_cattle_behavior():
@@ -519,7 +341,7 @@ def get_cattle_behavior():
 
     # Construct the expected file path based on the provided date
     file_name = f"{date}.csv"
-    file_path = os.path.join(DATA_DIR, file_name)
+    file_path = os.path.join(config.DATA_DIR, file_name)
 
     # Check if the file exists
     if not os.path.exists(file_path):
@@ -547,135 +369,6 @@ def get_cattle_behavior():
     result = total_behavior_time.to_dict(orient='records')
 
     return jsonify(result), 200
-
-
-# Helper function to convert minutes to hours for specified columns
-def convert_minutes_to_hours(df, time_cols):
-    df[time_cols] = df[time_cols] / 60  # Divide minutes by 60 to get hours
-    return df
-
-
-# # Helper function to load data
-def load_behavior_data(date_range):
-    data_list = []
-    for date_str in date_range:
-        file_path = os.path.join(DATA_DIR, f"{date_str}.csv")
-        if os.path.exists(file_path):
-            data_list.append(pd.read_csv(file_path))
-    
-    if data_list:
-        return pd.concat(data_list, ignore_index=True)
-    else:
-        return None
-    
-# Function to calculate feeding frequency
-def calculate_feeding_frequency(data, time_period='D'):
-    # Ensure 'Eating Time (min)' is numeric
-    data['Eating Time (min)'] = pd.to_numeric(data['Eating Time (min)'], errors='coerce')
-    
-    # Define a feeding event: Eating time > 0
-    data['Feeding Event'] = data['Eating Time (min)'] > 0
-    
-    # Convert 'Date' column to datetime if it's not already
-    data['Date'] = pd.to_datetime(data['Date'])
-    
-    # Group by Cow ID and the specified time period (e.g., daily 'D', hourly 'H')
-    feeding_frequency = data.groupby([data['Cow ID'], data['Date'].dt.to_period(time_period)])['Feeding Event'].sum().reset_index()
-    
-    # Rename the column for clarity
-    feeding_frequency.columns = ['Cow ID', 'Period', 'Feeding Frequency']
-    
-    return feeding_frequency
-
-# Main function that combines loading data and calculating feeding frequency
-def load_data_and_calculate_feeding_frequency(date_range, time_period='D'):
-    # Step 1: Load the behavior data from the provided date range
-    combined_data = load_behavior_data(date_range)
-    
-    # Check if data was successfully loaded
-    if combined_data is None:
-        print("No data found for the provided date range.")
-        return None
-    
-    # Step 2: Calculate feeding frequency
-    feeding_frequency = calculate_feeding_frequency(combined_data, time_period)
-    
-    return feeding_frequency
-
-
-
-
-def generate_date_range(start_date, end_date):
-    date_range = pd.date_range(start=start_date, end=end_date)
-    return [date.strftime('%Y-%m-%d') for date in date_range]
-
-def convert_to_hours_minutes(decimal_hours):
-    """Convert decimal hours to 'X hours Y minutes' format."""
-    hours = int(decimal_hours)
-    minutes = int((decimal_hours - hours) * 60)
-    return f"{hours} hours and {minutes} minutes"
-
-
-def filter_cows(data, period):
-    data.columns = data.columns.str.strip()
-
-    # Group by 'Cow ID' and sum the time spent in different behaviors over the selected period
-    grouped_data = data.groupby('Cow ID').agg({
-        'Lying Time (min)': 'sum',
-        'Eating Time (min)': 'sum',
-        'Standing Time (min)': 'sum'
-    })
-
-    # Convert the summed times into hours and minutes
-    grouped_data['Lying Time (hours)'] = grouped_data['Lying Time (min)'] / 60
-    grouped_data['Eating Time (hours)'] = grouped_data['Eating Time (min)'] / 60
-    grouped_data['Standing Time (hours)'] = grouped_data['Standing Time (min)'] / 60
-
-    # Merge back the original data with all behaviors intact
-    all_cows_data = data.groupby('Cow ID').first().reset_index()
-
-    # Filtering logic for different behavior conditions based on the selected period
-    if period == 'daily':
-        # Daily filter thresholds
-        eating_less_than_3 = grouped_data[grouped_data['Eating Time (hours)'] < 5]
-        eating_more_than_6 = grouped_data[grouped_data['Eating Time (hours)'] > 6]
-        lying_less_than_8 = grouped_data[grouped_data['Lying Time (hours)'] < 8]
-        lying_more_than_12 = grouped_data[grouped_data['Lying Time (hours)'] > 12]
-        standing_less_than_4 = grouped_data[grouped_data['Standing Time (hours)'] < 4]
-        standing_more_than_8 = grouped_data[grouped_data['Standing Time (hours)'] > 8]
-    elif period == 'weekly':
-        # Weekly filter thresholds (times 7 days)
-        lying_less_than_8 = grouped_data[grouped_data['Lying Time (hours)'] < (8 * 7)]
-        lying_more_than_12 = grouped_data[grouped_data['Lying Time (hours)'] > (12 * 7)]
-        eating_less_than_3 = grouped_data[grouped_data['Eating Time (hours)'] < (3 * 7)]
-        eating_more_than_6 = grouped_data[grouped_data['Eating Time (hours)'] > (6 * 7)]
-        standing_less_than_4 = grouped_data[grouped_data['Standing Time (hours)'] < (4 * 7)]
-        standing_more_than_8 = grouped_data[grouped_data['Standing Time (hours)'] > (8 * 7)]
-    elif period == 'monthly':
-        # Monthly filter thresholds (approx 30 days)
-        lying_less_than_8 = grouped_data[grouped_data['Lying Time (hours)'] < (8 * 30)]
-        lying_more_than_12 = grouped_data[grouped_data['Lying Time (hours)'] > (12 * 30)]
-        eating_less_than_3 = grouped_data[grouped_data['Eating Time (hours)'] < (3 * 30)]
-        eating_more_than_6 = grouped_data[grouped_data['Eating Time (hours)'] > (6 * 30)]
-        standing_less_than_4 = grouped_data[grouped_data['Standing Time (hours)'] < (4 * 30)]
-        standing_more_than_8 = grouped_data[grouped_data['Standing Time (hours)'] > (8 * 30)]
-
-    # Join the filtered data with the original all_cows_data based on Cow ID
-    def join_filtered_data(filtered_group):
-        return all_cows_data[all_cows_data['Cow ID'].isin(filtered_group.index)]
-
-    # Apply the join for each condition and return the entire cow data
-    filtered_results = {
-        'lying_less_than_8': join_filtered_data(lying_less_than_8),
-        'lying_more_than_12': join_filtered_data(lying_more_than_12),
-        'eating_less_than_3': join_filtered_data(eating_less_than_3),
-        'eating_more_than_6': join_filtered_data(eating_more_than_6),
-        'standing_less_than_4': join_filtered_data(standing_less_than_4),
-        'standing_more_than_8': join_filtered_data(standing_more_than_8)
-    }
-
-    # Return all filtered groups with full cow data
-    return filtered_results
 
 
 
@@ -746,9 +439,6 @@ def get_cow_behavior():
     period = request.args.get('period', 'daily')  # Default to 'daily' if not provided
     
     if not date_str:
-        # print(date_str)
-        # print(date_str)
-        # print(date_str)
         return jsonify({'error': 'Please provide a valid date'}), 400
 
     try:
@@ -877,8 +567,6 @@ def get_all_day_cow_details(cow_id):
 def get_cow_details(cow_id):
     # Get 'date' and 'period' from the query parameters
     date_str = request.args.get('date')
-    print(date_str)
-    print(date_str)
     period = request.args.get('period','daily')  # Default to 'daily' if not provided
     # date_str='2023-09-21'
     # period='weekly'
@@ -1195,7 +883,5 @@ def stream():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
     
-    
-#zone_image

@@ -1,10 +1,21 @@
+"""Run both models on one frame per second of the sample video and print the results.
+
+Usage (from the ``server/`` folder):  python scripts/detect_video.py
+"""
+
 import os
+import sys
+from pathlib import Path
+
 import cv2
 from matplotlib.patches import Rectangle
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
 from ultralytics import YOLO
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from config import LEGACY_BEHAVIOUR_MODEL_PATH, SAMPLE_VIDEO_PATH, SHAPE_MODEL_PATH  # noqa: E402
 
 def check_cuda():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -17,8 +28,8 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 os.environ["KMP_INIT_AT_FORK"] = "FALSE"
 
 # Load YOLO models
-behaviour_model = YOLO("models/behaviour_detection_model.pt")
-shape_model = YOLO("models/shape_detection_model.pt")
+behaviour_model = YOLO(str(LEGACY_BEHAVIOUR_MODEL_PATH))
+shape_model = YOLO(str(SHAPE_MODEL_PATH))
 
 # Map behavior class IDs to names
 behaviours = {0: "Lying down", 1: "Eating", 2: "Standing"}
@@ -62,7 +73,7 @@ def display_cropped_images(result):
     return detected_areas
 
 # Process video input
-video_path = 'sampleVideo.mp4'
+video_path = str(SAMPLE_VIDEO_PATH)
 cap = cv2.VideoCapture(video_path)
 
 if not cap.isOpened():

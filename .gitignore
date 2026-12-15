@@ -28,7 +28,6 @@ env/
 *.pth
 *.onnx
 *.pkl
-models/
 server/models/*
 !server/models/.gitkeep
 

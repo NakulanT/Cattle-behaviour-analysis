@@ -1,6 +1,13 @@
-import pandas as pd
+"""Rule-based health report from average lying, eating and standing time.
+
+Run from the ``server/`` folder:  python -m analytics.health_report
+"""
+
 import os
-from datetime import datetime, timedelta
+
+import pandas as pd
+
+from config import DATA_DIR
 
 # Health thresholds in minutes (for easier comparison with raw data)
 HEALTH_THRESHOLDS = {
@@ -51,7 +58,7 @@ def load_behavior_data(start_date, end_date):
     date_range = pd.date_range(start=start_date, end=end_date)
     
     for date in date_range:
-        file_path = f'cattle_behavior_data/{date.strftime("%Y-%m-%d")}.csv'
+        file_path = os.path.join(DATA_DIR, f"{date.strftime('%Y-%m-%d')}.csv")
         if os.path.exists(file_path):
             daily_data = pd.read_csv(file_path)
             all_data.append(daily_data)
@@ -85,19 +92,20 @@ def get_health_report(time_period='daily', start_date=None, end_date=None):
     else:
         return "No data available for the selected period."
 
-# Example usage to get a health report for a specific period
-# Daily report for a specific date
-daily_report = get_health_report('daily', '2024-09-06', '2024-09-06')
+if __name__ == "__main__":
+    # Example usage to get a health report for a specific period
+    # Daily report for a specific date
+    daily_report = get_health_report('daily', '2024-09-06', '2024-09-06')
 
-# Weekly report (e.g., from 2024-09-01 to 2024-09-07)
-weekly_report = get_health_report('weekly', '2024-09-01', '2024-09-07')
+    # Weekly report (e.g., from 2024-09-01 to 2024-09-07)
+    weekly_report = get_health_report('weekly', '2024-09-01', '2024-09-07')
 
-# Monthly report for September 2024
-monthly_report = get_health_report('monthly', '2024-09-01', '2024-09-30')
+    # Monthly report for September 2024
+    monthly_report = get_health_report('monthly', '2024-09-01', '2024-09-30')
 
-print("Daily Report:")
-print(daily_report)
-print("\nWeekly Report:")
-print(weekly_report)
-print("\nMonthly Report:")
-print(monthly_report)
+    print("Daily Report:")
+    print(daily_report)
+    print("\nWeekly Report:")
+    print(weekly_report)
+    print("\nMonthly Report:")
+    print(monthly_report)

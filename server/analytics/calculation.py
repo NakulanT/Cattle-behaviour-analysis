@@ -1,8 +1,10 @@
+"""Per-cow totals computed from the daily behaviour CSV files."""
+
 import os
+
 import pandas as pd
 
-# Define the directory where your cattle behavior data is stored
-DATA_DIR = 'cattle_behavior_data/'
+from config import DATA_DIR
 
 
 def calculate_total_behavior(group):
@@ -105,23 +107,3 @@ def convert_to_serializable(data):
         return data
     else:
         return int(data)
-# # Usage example
-# cow_id = 'Cow_1'
-# cow_data = get_cow_data_by_id(cow_id)
-
-# if cow_data is not None:
-#     behavior_sums = get_behavior_sums_by_day(cow_data)
-
-#     # Store the behavior sums for each day in a dictionary
-#     cow_behavior_dict = {}
-
-#     for date, totals in behavior_sums.items():
-#         cow_behavior_dict[date] = {
-#             "total_eating": totals['total_eating'],
-#             "total_lying": totals['total_lying'],
-#             "total_standing": totals['total_standing']
-#         }
-
-#     print(cow_behavior_dict)  # Output the dictionary with behavior sums
-# else:
-#     print(f"No data available for cow ID: {cow_id}")

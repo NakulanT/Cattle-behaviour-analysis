@@ -1,10 +1,21 @@
+"""Run both models on the sample image and print what was found.
+
+Usage (from the ``server/`` folder):  python scripts/detect_image.py
+"""
+
 import os
+import sys
+from pathlib import Path
+
 import cv2
 from matplotlib.patches import Rectangle
 import torch
 import numpy as np
 import matplotlib.pyplot as plt
 from ultralytics import YOLO
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from config import LEGACY_BEHAVIOUR_MODEL_PATH, SAMPLE_IMAGE_PATH, SHAPE_MODEL_PATH  # noqa: E402
 
 def check_cuda():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -17,8 +28,8 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 os.environ["KMP_INIT_AT_FORK"] = "FALSE"
 
 # Load YOLO models
-behaviour_model = YOLO("behaviour_detection_model.pt")
-shape_model = YOLO("shape_detection_model.pt")
+behaviour_model = YOLO(str(LEGACY_BEHAVIOUR_MODEL_PATH))
+shape_model = YOLO(str(SHAPE_MODEL_PATH))
 
 # Map behavior class IDs to names
 behaviours = {0: "Lying down", 1: "Eating", 2: "Standing"}
@@ -64,7 +75,7 @@ def display_cropped_images(result):
 
 # Predict with the object detection model
 results = []
-detection_model_result = behaviour_model.predict('sampleImage.png', conf=0.45)
+detection_model_result = behaviour_model.predict(str(SAMPLE_IMAGE_PATH), conf=0.45)
 for result in detection_model_result:
     cropped_images = display_cropped_images(result)
     

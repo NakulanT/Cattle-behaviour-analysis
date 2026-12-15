@@ -1,3 +1,12 @@
+"""Earlier server-rendered version of the app (Jinja templates, no React).
+
+Upload a single image or a video and see the detections, plus a simple
+dashboard over the frame-level logs in ``data/db``. Kept for reference;
+the React dashboard talks to ``server.py`` instead.
+
+Run from the ``server/`` folder:  python -m legacy.app
+"""
+
 from flask import Flask, request, render_template, redirect, url_for, send_from_directory
 import os
 import cv2
@@ -13,7 +22,13 @@ import pandas as pd
 import time
 import json
 
-app = Flask(__name__)
+import config
+
+app = Flask(
+    __name__,
+    template_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates"),
+    static_folder=str(config.STATIC_DIR),
+)
 
 # Create a temporary directory to store cached files
 cache_dir = tempfile.mkdtemp()
@@ -22,12 +37,12 @@ os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
 os.environ["KMP_INIT_AT_FORK"] = "FALSE"
 
 # Set up YOLO models
-behaviour_model = YOLO(os.path.join("models", "behaviour_detection_model.pt"))
-shape_model = YOLO(os.path.join("models", "shape_detection_model.pt"))
+behaviour_model = YOLO(str(config.LEGACY_BEHAVIOUR_MODEL_PATH))
+shape_model = YOLO(str(config.SHAPE_MODEL_PATH))
 
 behaviours = {0: "Lying down", 1: "Eating", 2: "Standing"}
 
-with open('static/class.json', 'r') as file:
+with open(config.CLASS_MAP_PATH, 'r') as file:
     class_map = json.load(file)
 print("class mapping : ",class_map)
 
@@ -196,7 +211,7 @@ def extract_date(filename):
 @app.route('/dashboard', methods=['GET', 'POST'])
 def dashboard():
     # Directory containing CSV files
-    csv_dir = 'db'
+    csv_dir = config.FRAME_DB_DIR
     csv_files = [f for f in os.listdir(csv_dir) if f.endswith('.csv')]
 
     # Sort files, filtering out any that return NaT (not a time)
@@ -358,4 +373,4 @@ def index():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)

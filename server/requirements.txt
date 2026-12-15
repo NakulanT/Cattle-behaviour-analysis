@@ -1,0 +1,17 @@
+# Web server
+Flask
+flask-cors
+python-dotenv
+
+# Detection
+ultralytics
+torch
+opencv-python
+numpy
+Pillow
+shapely
+
+# Data and analytics
+pandas
+matplotlib
+scikit-learn

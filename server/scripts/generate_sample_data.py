@@ -1,7 +1,22 @@
+"""Generate synthetic daily behaviour CSV files for the dashboard.
+
+Creates one file per day (YYYY-MM-DD.csv) for 10 cows in 15-minute intervals
+covering the three years up to 2024-09-06 and writes them to ``DATA_DIR``.
+The values are random and only meant for trying out the dashboard.
+
+Usage (from the ``server/`` folder):  python scripts/generate_sample_data.py
+"""
+
 import os
-import pandas as pd
 import random
+import sys
 from datetime import datetime, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from config import DATA_DIR  # noqa: E402
 
 # Sample data for cows
 cows = [f'Cow_{i}' for i in range(1, 11)]
@@ -66,7 +81,7 @@ def get_behavior_data(cow_id, not_recognized_intervals, current_interval):
     return lying_time, standing_time, eating_time, not_recognized_time  # Return times within 15-minute intervals
 
 # Create directory to save the CSV files
-output_dir = 'cattle_behavior_data'
+output_dir = DATA_DIR
 if not os.path.exists(output_dir):
     os.makedirs(output_dir)
 
