@@ -51,7 +51,10 @@ def calculate_averages(data):
     )
 
     # Group by Cow ID and calculate average time for lying, standing, and eating
-    average_behavior = data_cleaned.groupby("Cow ID").mean()
+    # (select the numeric columns first: pandas 2 no longer drops text columns in mean())
+    average_behavior = data_cleaned.groupby("Cow ID")[
+        ["Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]
+    ].mean()
 
     # Ensure that only numeric columns are retained for analysis
     return average_behavior[["Lying Time (min)", "Standing Time (min)", "Eating Time (min)"]]
